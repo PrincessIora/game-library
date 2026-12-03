@@ -23,7 +23,7 @@ export class GameDetailsComponent implements OnInit {
   loading = signal(false);
   errorMessage = signal('');
 
-  private appId = 0;
+  protected appId = 0;
 
   constructor(
     private route: ActivatedRoute,
