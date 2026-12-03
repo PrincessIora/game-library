@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, defer } from 'rxjs';
@@ -7,7 +8,7 @@ import { ActivityFeed } from '../models/activity.model';
 
 @Injectable({ providedIn: 'root' })
 export class ActivityService {
-  private readonly apiUrl = 'http://localhost:8080/activity';
+  private readonly apiUrl = `${environment.apiUrl}/activity`;
 
   constructor(
     private http: HttpClient,

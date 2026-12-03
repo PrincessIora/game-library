@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, defer } from 'rxjs';
@@ -7,7 +8,7 @@ import { DashboardStats } from '../models/dashboard-stats.model';
 
 @Injectable({ providedIn: 'root' })
 export class StatsService {
-  private readonly apiUrl = 'http://localhost:8080/stats';
+  private readonly apiUrl = `${environment.apiUrl}/stats`;
 
   constructor(
     private http: HttpClient,

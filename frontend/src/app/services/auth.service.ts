@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 import { Injectable, signal } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, catchError, finalize, map, of, tap } from 'rxjs';
@@ -6,7 +7,7 @@ import { UserResponse, AuthRequest } from '../models/user.model';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly apiUrl = 'http://localhost:8080/auth';
+  private readonly apiUrl = `${environment.apiUrl}/auth`;
   private readonly storageKey = 'game-library-credentials';
 
   currentUser = signal<UserResponse | null>(null);

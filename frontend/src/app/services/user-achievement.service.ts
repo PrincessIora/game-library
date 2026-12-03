@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, defer } from 'rxjs';
@@ -10,7 +11,7 @@ import {
 
 @Injectable({ providedIn: 'root' })
 export class UserAchievementService {
-  private readonly apiUrl = 'http://localhost:8080/userAchievements';
+  private readonly apiUrl = `${environment.apiUrl}/userAchievements`;
 
   constructor(
     private http: HttpClient,

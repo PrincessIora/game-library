@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, defer } from 'rxjs';
@@ -13,7 +14,7 @@ import {
 
 @Injectable({ providedIn: 'root' })
 export class SteamAccountService {
-  private readonly apiUrl = 'http://localhost:8080/steam-account';
+  private readonly apiUrl = `${environment.apiUrl}/steam-account`;
 
   constructor(
     private http: HttpClient,

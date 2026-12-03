@@ -1,4 +1,5 @@
 
+import { environment } from '../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, defer } from 'rxjs';
@@ -14,7 +15,7 @@ import {
 
 @Injectable({ providedIn: 'root' })
 export class CollectionService {
-  private readonly apiUrl = 'http://localhost:8080/collections';
+  private readonly apiUrl = `${environment.apiUrl}/collections`;
 
   constructor(
     private http: HttpClient,

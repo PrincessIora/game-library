@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, defer } from 'rxjs';
@@ -7,7 +8,7 @@ import { Goal, GoalRequest } from '../models/goal.model';
 
 @Injectable({ providedIn: 'root' })
 export class GoalService {
-  private readonly apiUrl = 'http://localhost:8080/goals';
+  private readonly apiUrl = `${environment.apiUrl}/goals`;
 
   constructor(
     private http: HttpClient,
