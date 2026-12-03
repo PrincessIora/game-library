@@ -107,6 +107,48 @@
   filter: brightness(1.06);
 }
 
+.launch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+
+  .achievements-button {
+    margin-top: 0;
+  }
+}
+
+.play-button {
+  display: inline-block;
+  padding: 12px 22px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #b8f28a, #8ee3c8);
+  color: #13261c;
+  font-weight: 800;
+  text-decoration: none;
+  transition:
+    transform 0.2s ease,
+    filter 0.2s ease;
+}
+
+.play-button:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  color: #13261c;
+}
+
+.steam-store-link {
+  color: #c9a4ff;
+  font-weight: 600;
+}
+
+.launch-hint {
+  margin: 8px 0 0;
+  color: #9d92ad;
+  font-size: 0.85rem;
+}
+
 .info-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

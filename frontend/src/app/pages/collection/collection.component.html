@@ -223,6 +223,24 @@
 
           <p class="game-meta">{{ formatReleaseDate(entry.releaseDate) }}</p>
 
+          <a
+            *ngIf="entry.ownershipStatus !== 'WANTED'; else storeLink"
+            class="play-button"
+            [href]="entry.steamAppId | steamUrl:'run'"
+            [attr.aria-label]="'Play ' + entry.gameName + ' on Steam'"
+          >
+            ▶ Play
+          </a>
+          <ng-template #storeLink>
+            <a
+              class="store-button"
+              [href]="entry.steamAppId | steamUrl:'store'"
+              [attr.aria-label]="'View ' + entry.gameName + ' in the Steam store'"
+            >
+              View in Steam store
+            </a>
+          </ng-template>
+
           <div class="tag-list" *ngIf="entry.genres.length || entry.platforms.length">
             <span class="tag" *ngFor="let name of entry.genres">{{ name }}</span>
             <span class="tag platform" *ngFor="let name of entry.platforms">{{ name }}</span>
