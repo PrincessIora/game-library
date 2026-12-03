@@ -1,0 +1,127 @@
+<div class="page">
+  <p class="eyebrow">✿ COMPLETION GOALS</p>
+  <div class="page-head">
+    <h1>Your <span>goals</span></h1>
+    <button type="button" class="button" *ngIf="!showForm()" (click)="openForm()">＋ New goal</button>
+  </div>
+  <p class="muted intro">
+    Set something to aim for, like finishing a game or unlocking every achievement. Progress updates as you play.
+  </p>
+
+  <!-- New goal -->
+  <form class="card goal-form" *ngIf="showForm()" (ngSubmit)="submit()" novalidate>
+    <h2>New goal</h2>
+
+    <div class="form-grid">
+      <div class="field">
+        <label for="goal-type">Goal</label>
+        <select id="goal-type" name="type" [ngModel]="formType()" (ngModelChange)="onTypeChange($event)">
+          <option *ngFor="let o of typeOptions" [value]="o.type">{{ o.label }}</option>
+        </select>
+        <small class="muted">{{ selectedHint() }}</small>
+      </div>
+
+      <div class="field" *ngIf="needsGame()">
+        <label for="goal-game">Game</label>
+        <select id="goal-game" name="game" [ngModel]="formGame()" (ngModelChange)="formGame.set($event ? +$event : null)">
+          <option [ngValue]="null">Choose a game…</option>
+          <option *ngFor="let g of gameOptions()" [ngValue]="g.steamAppId">{{ g.gameName }}</option>
+        </select>
+        <small class="muted" *ngIf="gameOptions().length === 0">
+          No games to choose from yet. <a routerLink="/games/search">Find a game</a> to add one.
+        </small>
+      </div>
+
+      <div class="field" *ngIf="formType() !== 'FINISH_GAME'">
+        <label for="goal-target">
+          {{ formType() === 'GAME_ACHIEVEMENTS' ? 'Target (% of achievements)' : formType() === 'FINISH_COUNT' ? 'Games to finish' : 'Achievements to unlock' }}
+        </label>
+        <input id="goal-target" name="target" type="number" min="1"
+          [max]="formType() === 'GAME_ACHIEVEMENTS' ? 100 : 1000"
+          [ngModel]="formTarget()" (ngModelChange)="formTarget.set($event)" />
+      </div>
+
+      <div class="field">
+        <label for="goal-deadline">Deadline <span class="muted">(optional)</span></label>
+        <input id="goal-deadline" name="deadline" type="date" [min]="today"
+          [ngModel]="formDeadline()" (ngModelChange)="formDeadline.set($event)" />
+      </div>
+    </div>
+
+    <p class="error" *ngIf="formError()" role="alert">{{ formError() }}</p>
+
+    <div class="form-actions">
+      <button type="submit" class="button" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Set goal' }}</button>
+      <button type="button" class="button secondary" (click)="showForm.set(false)">Cancel</button>
+    </div>
+  </form>
+
+  <p *ngIf="loading() && !loaded()" class="muted state">Loading your goals…</p>
+  <div *ngIf="errorMessage()" class="card state error-panel" role="alert">
+    <p>{{ errorMessage() }}</p>
+    <button type="button" class="button secondary" (click)="loadGoals()">Try again</button>
+  </div>
+
+  <ng-container *ngIf="loaded()">
+    <section *ngIf="goals().length === 0 && !showForm()" class="card empty">
+      <div class="empty-icon" aria-hidden="true">🎯</div>
+      <h2>No goals yet</h2>
+      <p class="muted">Pick something to aim for and track it here.</p>
+      <button type="button" class="button" (click)="openForm()">Set your first goal</button>
+    </section>
+
+    <section *ngIf="activeGoals().length" aria-labelledby="active-heading">
+      <h2 id="active-heading" class="section-heading">In progress <span class="muted">· {{ activeGoals().length }}</span></h2>
+      <ul class="goal-list">
+        <ng-container *ngFor="let goal of activeGoals(); trackBy: trackById">
+          <ng-container *ngTemplateOutlet="goalCard; context: { $implicit: goal }"></ng-container>
+        </ng-container>
+      </ul>
+    </section>
+
+    <section *ngIf="completedGoals().length" aria-labelledby="done-heading">
+      <h2 id="done-heading" class="section-heading">Completed <span class="muted">· {{ completedGoals().length }}</span></h2>
+      <ul class="goal-list">
+        <ng-container *ngFor="let goal of completedGoals(); trackBy: trackById">
+          <ng-container *ngTemplateOutlet="goalCard; context: { $implicit: goal }"></ng-container>
+        </ng-container>
+      </ul>
+    </section>
+  </ng-container>
+</div>
+
+<ng-template #goalCard let-goal>
+  <li class="card goal" [ngClass]="'status-' + goal.status.toLowerCase()">
+    <img *ngIf="goal.coverUrl" class="goal-cover" [src]="goal.coverUrl" alt="" loading="lazy" />
+    <div *ngIf="!goal.coverUrl" class="goal-cover glyph" aria-hidden="true">
+      {{ goal.type === 'FINISH_COUNT' ? '🎮' : '🏆' }}
+    </div>
+
+    <div class="goal-body">
+      <div class="goal-title-row">
+        <h3>
+          <a *ngIf="goal.steamAppId; else plainTitle"
+            [routerLink]="goal.type === 'GAME_ACHIEVEMENTS' ? ['/games', goal.steamAppId, 'achievements'] : ['/games', goal.steamAppId]">
+            {{ goal.description }}
+          </a>
+          <ng-template #plainTitle>{{ goal.description }}</ng-template>
+        </h3>
+        <span class="badge" *ngIf="goal.status === 'COMPLETED'">✓ Done {{ goal.completedAt | date:'MMM d' }}</span>
+        <span class="badge overdue" *ngIf="goal.status === 'OVERDUE'">{{ deadlineLabel(goal) }}</span>
+        <span class="badge soft" *ngIf="goal.status === 'ACTIVE' && goal.daysLeft !== null">{{ deadlineLabel(goal) }}</span>
+      </div>
+
+      <div class="meter" role="progressbar" [attr.aria-label]="goal.description"
+        [attr.aria-valuenow]="goal.percent" aria-valuemin="0" aria-valuemax="100">
+        <div class="meter-fill" [style.width.%]="goal.percent"></div>
+      </div>
+
+      <div class="goal-foot">
+        <span class="muted small">{{ goal.progressLabel }}</span>
+        <button type="button" class="link-button danger" [disabled]="deletingId() !== null" (click)="deleteGoal(goal)">
+          {{ deletingId() === goal.id ? 'Removing…' : 'Remove' }}
+        </button>
+      </div>
+    </div>
+  </li>
+</ng-template>

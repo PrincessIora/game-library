@@ -1,0 +1,420 @@
+<section class="page friends-page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Friends</p>
+      <h1>Friends</h1>
+      <p class="muted">Add friends on pixel garden, bring in your Steam friends, and compare libraries and achievements.</p>
+    </div>
+
+    <div class="sync-box" *ngIf="list()?.steamLinked">
+      <button type="button" class="button" [disabled]="syncing()" (click)="sync()">
+        <span *ngIf="syncing()" class="spinner" aria-hidden="true"></span>
+        {{ syncing() ? 'Syncing friends…' : 'Sync Steam friends' }}
+      </button>
+      <p class="muted small" *ngIf="list()?.lastSyncedAt as synced">
+        Last synced {{ synced | date: 'MMM d, h:mm a' }}
+      </p>
+    </div>
+  </header>
+
+  <p *ngIf="syncResult() as r" class="result small" role="status">
+    Synced {{ r.total }} {{ r.total === 1 ? 'friend' : 'friends' }} from Steam:
+    <strong>{{ r.added }} new</strong>, {{ r.removed }} removed.
+  </p>
+  <p *ngIf="syncError()" class="notice small" role="alert">{{ syncError() }}</p>
+  <p *ngIf="listError()" class="error-message small" role="alert">{{ listError() }}</p>
+
+  <p *ngIf="loadingList() && !list()" class="muted">Loading your friends…</p>
+
+  <!-- Friends on this site: find people and handle requests -->
+  <div class="social">
+    <section class="card add-friends" aria-labelledby="add-friends-title">
+      <h2 id="add-friends-title">Add friends</h2>
+      <form class="user-search" (ngSubmit)="searchUsers()">
+        <label class="visually-hidden" for="user-search">Search users by username</label>
+        <input id="user-search" name="userQuery" class="search" type="search" placeholder="Search by username…"
+               maxlength="64" [ngModel]="userQuery()" (ngModelChange)="userQuery.set($event)" />
+        <button type="submit" class="button" [disabled]="searchingUsers() || !userQuery().trim()">
+          {{ searchingUsers() ? 'Searching…' : 'Search' }}
+        </button>
+      </form>
+
+      <p *ngIf="userSearchError()" class="error-message small" role="alert">{{ userSearchError() }}</p>
+      <p *ngIf="hasSearchedUsers() && !searchingUsers() && !userSearchError() && userResults().length === 0"
+         class="muted small">No users match “{{ userQuery() }}”.</p>
+
+      <ul class="people" *ngIf="userResults().length > 0">
+        <li *ngFor="let u of userResults()" class="person">
+          <span class="avatar placeholder" aria-hidden="true">{{ u.username.charAt(0).toUpperCase() }}</span>
+          <span class="person-name">
+            {{ u.username }}
+            <span *ngIf="u.steamLinked" class="tag lavender">steam</span>
+          </span>
+
+          <ng-container [ngSwitch]="u.relationship">
+            <span *ngSwitchCase="'FRIENDS'" class="tag mint">✓ friends</span>
+
+            <span *ngSwitchCase="'REQUEST_SENT'" class="person-actions">
+              <span class="muted small">Request sent</span>
+              <button type="button" class="link-button small" [disabled]="busyRequestIds().has(u.requestId!)"
+                      (click)="removeRequest(u.requestId!)">Cancel</button>
+            </span>
+
+            <span *ngSwitchCase="'REQUEST_RECEIVED'" class="person-actions">
+              <button type="button" class="button small-button" [disabled]="busyRequestIds().has(u.requestId!)"
+                      (click)="acceptRequest(u.requestId!)">Accept</button>
+              <button type="button" class="link-button small" [disabled]="busyRequestIds().has(u.requestId!)"
+                      (click)="removeRequest(u.requestId!)">Decline</button>
+            </span>
+
+            <button *ngSwitchDefault type="button" class="button secondary small-button"
+                    [disabled]="busyUserIds().has(u.userId)" (click)="sendRequest(u)">
+              {{ busyUserIds().has(u.userId) ? 'Sending…' : '+ Add friend' }}
+            </button>
+          </ng-container>
+        </li>
+      </ul>
+    </section>
+
+    <section class="card friend-requests" aria-labelledby="requests-title">
+      <h2 id="requests-title">
+        Friend requests
+        <span *ngIf="requests().incoming.length" class="tab-count">{{ requests().incoming.length }}</span>
+      </h2>
+
+      <p *ngIf="requestError()" class="error-message small" role="alert">{{ requestError() }}</p>
+
+      <p *ngIf="requests().incoming.length === 0 && requests().outgoing.length === 0" class="muted small">
+        No pending requests. Search for someone to send one.
+      </p>
+
+      <ng-container *ngIf="requests().incoming.length > 0">
+        <h3 class="group-title">Received</h3>
+        <ul class="people">
+          <li *ngFor="let r of requests().incoming" class="person">
+            <span class="avatar placeholder" aria-hidden="true">{{ r.username.charAt(0).toUpperCase() }}</span>
+            <span class="person-name">
+              {{ r.username }}
+              <span class="muted small">{{ r.sentAt | date: 'MMM d' }}</span>
+            </span>
+            <span class="person-actions">
+              <button type="button" class="button small-button" [disabled]="busyRequestIds().has(r.id)"
+                      (click)="acceptRequest(r.id)">Accept</button>
+              <button type="button" class="link-button small" [disabled]="busyRequestIds().has(r.id)"
+                      (click)="removeRequest(r.id)">Decline</button>
+            </span>
+          </li>
+        </ul>
+      </ng-container>
+
+      <ng-container *ngIf="requests().outgoing.length > 0">
+        <h3 class="group-title">Sent</h3>
+        <ul class="people">
+          <li *ngFor="let r of requests().outgoing" class="person">
+            <span class="avatar placeholder" aria-hidden="true">{{ r.username.charAt(0).toUpperCase() }}</span>
+            <span class="person-name">
+              {{ r.username }}
+              <span class="muted small">{{ r.sentAt | date: 'MMM d' }}</span>
+            </span>
+            <span class="person-actions">
+              <span class="muted small">Waiting</span>
+              <button type="button" class="link-button small" [disabled]="busyRequestIds().has(r.id)"
+                      (click)="removeRequest(r.id)">Cancel</button>
+            </span>
+          </li>
+        </ul>
+      </ng-container>
+    </section>
+  </div>
+
+  <!-- Steam not connected: site friends still work -->
+  <p *ngIf="list() && !list()!.steamLinked" class="notice small">
+    Connect Steam on <a routerLink="/collection">My Collection</a> to sync your Steam friends and compare game libraries.
+  </p>
+
+  <!-- No friends of any kind yet -->
+  <div *ngIf="list() && totalFriends() === 0 && !loadingList()" class="card empty-state">
+    <h2>No friends yet</h2>
+    <p class="muted">
+      Search for people above and send them a friend request.
+      <ng-container *ngIf="list()!.steamLinked">
+        You can also sync your friends list from Steam (your Steam "Friends List" privacy setting needs to be Public).
+      </ng-container>
+    </p>
+    <button *ngIf="list()!.steamLinked" type="button" class="button" [disabled]="syncing()" (click)="sync()">
+      {{ syncing() ? 'Syncing friends…' : 'Sync Steam friends' }}
+    </button>
+  </div>
+
+  <div class="layout" *ngIf="list() && totalFriends() > 0"
+       [class.has-selection]="selectedId()">
+    <!-- Friend list -->
+    <aside class="friend-list card" aria-label="Friends">
+      <label class="visually-hidden" for="friend-search">Search friends</label>
+      <input id="friend-search" class="search" type="search" placeholder="Search friends…"
+             maxlength="64" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+
+      <p class="muted small count">
+        {{ filteredFriends().length + filteredSiteFriends().length }} of {{ totalFriends() }} friends
+      </p>
+
+      <!-- Friends added on this site -->
+      <ng-container *ngIf="list()!.siteFriends.length > 0">
+        <h3 class="group-title">pixel garden friends</h3>
+        <ul>
+          <li *ngFor="let f of filteredSiteFriends(); trackBy: trackSiteFriend">
+            <button type="button" class="friend" [class.active]="!!f.steamId && f.steamId === selectedId()"
+                    [attr.aria-current]="f.steamId && f.steamId === selectedId() ? 'true' : null"
+                    [disabled]="!canCompare(f)" (click)="openSiteFriend(f)">
+              <span class="avatar placeholder" aria-hidden="true">{{ f.username.charAt(0).toUpperCase() }}</span>
+              <span class="friend-info">
+                <span class="friend-name">{{ f.username }}</span>
+                <span class="friend-meta">
+                  <span *ngIf="!f.steamId" class="tag yellow">no steam linked</span>
+                  <span *ngIf="f.steamId && !list()!.steamLinked" class="muted small">link Steam to compare</span>
+                </span>
+              </span>
+            </button>
+          </li>
+        </ul>
+      </ng-container>
+
+      <!-- Steam friends: only shown when Steam is linked -->
+      <div *ngIf="list()!.steamLinked && list()!.friends.length === 0" class="steam-empty">
+        <h3 class="group-title">Steam friends</h3>
+        <p class="muted small">
+          {{ list()!.lastSyncedAt ? 'No Steam friends found.' : 'Sync your friends list from Steam to see them here.' }}
+          Your Steam "Friends List" privacy setting needs to be Public.
+        </p>
+      </div>
+
+      <h3 *ngIf="list()!.friends.length > 0" class="group-title">Steam friends</h3>
+      <ul>
+        <li *ngFor="let f of filteredFriends(); trackBy: trackFriend">
+          <button type="button" class="friend" [class.active]="f.steamId === selectedId()"
+                  [attr.aria-current]="f.steamId === selectedId() ? 'true' : null"
+                  (click)="openFriend(f)">
+            <img *ngIf="f.avatarUrl; else noAvatar" class="avatar" [src]="f.avatarUrl" alt="" loading="lazy" />
+            <ng-template #noAvatar><span class="avatar placeholder" aria-hidden="true">?</span></ng-template>
+            <span class="friend-info">
+              <span class="friend-name">{{ displayName(f) }}</span>
+              <span class="friend-meta">
+                <span *ngIf="f.onPixelGarden" class="tag mint">✿ on pixel garden</span>
+                <span *ngIf="!f.publicProfile" class="tag yellow">private</span>
+              </span>
+            </span>
+          </button>
+        </li>
+      </ul>
+
+      <p *ngIf="search() && filteredFriends().length + filteredSiteFriends().length === 0" class="muted small">
+        No friends match “{{ search() }}”.
+      </p>
+    </aside>
+
+    <!-- Comparison -->
+    <section class="compare" aria-live="polite">
+      <div *ngIf="!selectedId()" class="card empty-state pick">
+        <span class="big-icon" aria-hidden="true">♡</span>
+        <h2>Pick a friend</h2>
+        <p class="muted">Choose someone from your list to see which games you share and who's played more.</p>
+      </div>
+
+      <ng-container *ngIf="selectedId()">
+        <div class="card friend-header">
+          <button type="button" class="link-button back" (click)="closeComparison()">← All friends</button>
+
+          <div class="versus" *ngIf="selectedFriend() as f">
+            <img *ngIf="f.avatarUrl" class="avatar large" [src]="f.avatarUrl" alt="" />
+            <div class="versus-info">
+              <h2>You vs {{ displayName(f) }}</h2>
+              <p class="muted small">
+                <ng-container *ngIf="f.friendSince">Friends since {{ f.friendSince | date: 'MMM yyyy' }} · </ng-container>
+                <a [href]="f.profileUrl" target="_blank" rel="noopener">Steam profile ↗</a>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <p *ngIf="comparing()" class="pending"><span class="spinner" aria-hidden="true"></span> Comparing libraries on Steam…</p>
+        <p *ngIf="compareError()" class="error-message" role="alert">{{ compareError() }}</p>
+
+        <ng-container *ngIf="comparison() as c">
+          <!-- Summary -->
+          <div class="stats">
+            <div class="card stat">
+              <p class="stat-label">Games owned</p>
+              <p class="stat-values">
+                <span class="me">{{ c.me.available ? c.me.gameCount : '—' }}</span>
+                <span class="vs">vs</span>
+                <span class="them">{{ c.them.available ? c.them.gameCount : '—' }}</span>
+              </p>
+            </div>
+            <div class="card stat">
+              <p class="stat-label">Games in common</p>
+              <p class="stat-values single"><span class="shared">{{ c.shared.length }}</span></p>
+            </div>
+            <div class="card stat">
+              <p class="stat-label">Total playtime</p>
+              <p class="stat-values">
+                <span class="me">{{ c.me.available ? hours(c.me.totalPlaytime) : '—' }}</span>
+                <span class="vs">vs</span>
+                <span class="them">{{ c.them.available ? hours(c.them.totalPlaytime) : '—' }}</span>
+              </p>
+            </div>
+            <div class="card stat">
+              <p class="stat-label">Last two weeks</p>
+              <p class="stat-values">
+                <span class="me">{{ c.me.available ? hours(c.me.recentPlaytime) : '—' }}</span>
+                <span class="vs">vs</span>
+                <span class="them">{{ c.them.available ? hours(c.them.recentPlaytime) : '—' }}</span>
+              </p>
+            </div>
+          </div>
+          <p class="legend small muted">
+            <span class="dot me" aria-hidden="true"></span> You
+            <span class="dot them" aria-hidden="true"></span> {{ displayName(c.friend) }}
+          </p>
+
+          <p *ngIf="!c.them.available" class="notice small">
+            {{ displayName(c.friend) }}'s game library is private, so there's nothing to compare yet.
+            They can set "Game details" to Public in their Steam privacy settings.
+          </p>
+          <p *ngIf="!c.me.available" class="notice small">
+            Your game library is private on Steam. Set "Game details" to Public in your Steam privacy settings.
+          </p>
+
+          <!-- Game lists -->
+          <div class="card games" *ngIf="c.me.available || c.them.available">
+            <div class="tabs" role="tablist">
+              <button type="button" role="tab" [attr.aria-selected]="tab() === 'shared'"
+                      [class.active]="tab() === 'shared'" (click)="setTab('shared')">
+                In common <span class="tab-count">{{ c.shared.length }}</span>
+              </button>
+              <button type="button" role="tab" [attr.aria-selected]="tab() === 'onlyTheirs'"
+                      [class.active]="tab() === 'onlyTheirs'" (click)="setTab('onlyTheirs')">
+                Only they have <span class="tab-count">{{ c.onlyTheirs.length }}</span>
+              </button>
+              <button type="button" role="tab" [attr.aria-selected]="tab() === 'onlyMine'"
+                      [class.active]="tab() === 'onlyMine'" (click)="setTab('onlyMine')">
+                Only you have <span class="tab-count">{{ c.onlyMine.length }}</span>
+              </button>
+            </div>
+
+            <label class="visually-hidden" for="game-search">Search games</label>
+            <input id="game-search" class="search" type="search" placeholder="Search games…" maxlength="100"
+                   [ngModel]="gameSearch()" (ngModelChange)="gameSearch.set($event)" />
+
+            <p *ngIf="tabGames().length === 0" class="muted small empty-tab">
+              {{ gameSearch() ? 'No games match your search.' : 'No games here.' }}
+            </p>
+
+            <ul class="game-list">
+              <li *ngFor="let g of tabGames(); trackBy: trackGame" class="game"
+                  [class.open]="openAppId() === g.appId">
+                <div class="game-row">
+                  <img class="cover" [src]="g.coverUrl" alt="" loading="lazy" />
+
+                  <div class="game-main">
+                    <p class="game-name">
+                      {{ g.name }}
+                      <span *ngIf="g.inMyCollection" class="tag lavender">in collection</span>
+                    </p>
+
+                    <!-- Shared: playtime head-to-head -->
+                    <ng-container *ngIf="tab() === 'shared'">
+                      <div class="bar" role="img"
+                           [attr.aria-label]="'You ' + hours(g.myPlaytime) + ', ' + displayName(c.friend) + ' ' + hours(g.theirPlaytime)">
+                        <span class="bar-me" [style.width.%]="share(g.myPlaytime, g.theirPlaytime)"></span>
+                        <span class="bar-them" [style.width.%]="100 - share(g.myPlaytime, g.theirPlaytime)"></span>
+                      </div>
+                      <p class="playtimes small">
+                        <span class="me">You {{ hours(g.myPlaytime) }}</span>
+                        <span class="them">{{ hours(g.theirPlaytime) }} {{ displayName(c.friend) }}</span>
+                      </p>
+                    </ng-container>
+
+                    <p *ngIf="tab() === 'onlyMine'" class="small muted">You've played {{ hours(g.myPlaytime) }}</p>
+                    <p *ngIf="tab() === 'onlyTheirs'" class="small muted">
+                      They've played {{ hours(g.theirPlaytime) }}
+                      <ng-container *ngIf="g.theirRecentPlaytime">· {{ hours(g.theirRecentPlaytime) }} in the last two weeks</ng-container>
+                    </p>
+                  </div>
+
+                  <div class="game-actions">
+                    <button *ngIf="tab() === 'shared'" type="button" class="button secondary small-button"
+                            [attr.aria-expanded]="openAppId() === g.appId" (click)="toggleAchievements(g)">
+                      {{ openAppId() === g.appId ? 'Hide' : 'Achievements' }}
+                    </button>
+                    <a class="link-button small" [routerLink]="['/games', g.appId]">Details</a>
+                  </div>
+                </div>
+
+                <!-- Achievement comparison -->
+                <div *ngIf="openAppId() === g.appId" class="achievements">
+                  <p *ngIf="loadingAchievements()" class="pending small">
+                    <span class="spinner" aria-hidden="true"></span> Loading achievements…
+                  </p>
+                  <p *ngIf="achievementsError()" class="error-message small" role="alert">{{ achievementsError() }}</p>
+
+                  <ng-container *ngIf="achievements() as a">
+                    <p *ngIf="a.total === 0" class="muted small">This game has no Steam achievements.</p>
+
+                    <ng-container *ngIf="a.total > 0">
+                      <div class="ach-summary">
+                        <div>
+                          <p class="small me">You · {{ a.myAvailable ? a.myUnlocked + ' / ' + a.total : 'private' }}</p>
+                          <div class="progress"><span class="fill me" [style.width.%]="percent(a.myUnlocked, a.total)"></span></div>
+                        </div>
+                        <div>
+                          <p class="small them">{{ displayName(c.friend) }} · {{ a.theirAvailable ? a.theirUnlocked + ' / ' + a.total : 'private' }}</p>
+                          <div class="progress"><span class="fill them" [style.width.%]="percent(a.theirUnlocked, a.total)"></span></div>
+                        </div>
+                        <p class="small muted">{{ a.bothUnlocked }} unlocked by both of you</p>
+                      </div>
+
+                      <p *ngIf="!a.theirAvailable" class="notice small">
+                        Steam won't share {{ displayName(c.friend) }}'s achievements for this game.
+                      </p>
+
+                      <div class="chips" role="group" aria-label="Filter achievements">
+                        <button type="button" [class.active]="achievementFilter() === 'all'" (click)="achievementFilter.set('all')">All</button>
+                        <button type="button" [class.active]="achievementFilter() === 'both'" (click)="achievementFilter.set('both')">Both</button>
+                        <button type="button" [class.active]="achievementFilter() === 'onlyMine'" (click)="achievementFilter.set('onlyMine')">Only you</button>
+                        <button type="button" [class.active]="achievementFilter() === 'onlyTheirs'" (click)="achievementFilter.set('onlyTheirs')">Only them</button>
+                        <button type="button" [class.active]="achievementFilter() === 'neither'" (click)="achievementFilter.set('neither')">Neither</button>
+                      </div>
+
+                      <ul class="ach-list">
+                        <li *ngFor="let r of filteredAchievements()" class="ach">
+                          <img class="ach-icon" [src]="(r.mine || r.theirs) ? r.iconUrl : r.iconGrayUrl" alt="" loading="lazy" />
+                          <div class="ach-info">
+                            <p class="ach-name">{{ r.displayName }}</p>
+                            <p class="small muted" *ngIf="r.description && (!r.hidden || r.mine)">{{ r.description }}</p>
+                            <p class="small muted" *ngIf="r.hidden && !r.mine">Hidden achievement</p>
+                          </div>
+                          <div class="ach-status small">
+                            <span class="tick" [class.done]="r.mine" [class.me]="r.mine"
+                                  [attr.title]="r.myUnlockedAt ? ('You: ' + (r.myUnlockedAt | date: 'MMM d, yyyy')) : 'You: locked'">
+                              {{ r.mine ? '✓' : '·' }} You
+                            </span>
+                            <span class="tick" [class.done]="r.theirs" [class.them]="r.theirs"
+                                  [attr.title]="r.theirUnlockedAt ? ('Them: ' + (r.theirUnlockedAt | date: 'MMM d, yyyy')) : 'Them: locked'">
+                              {{ r.theirs ? '✓' : '·' }} Them
+                            </span>
+                            <span *ngIf="r.globalPercent != null" class="muted rarity">{{ r.globalPercent | number: '1.0-1' }}% of players</span>
+                          </div>
+                        </li>
+                      </ul>
+                      <p *ngIf="filteredAchievements().length === 0" class="muted small">No achievements in this group.</p>
+                    </ng-container>
+                  </ng-container>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </ng-container>
+      </ng-container>
+    </section>
+  </div>
+</section>

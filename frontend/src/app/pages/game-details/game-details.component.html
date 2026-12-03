@@ -1,0 +1,119 @@
+<div class="details-page">
+  <a routerLink="/games/search" class="back-link">
+    ← Back to search
+  </a>
+
+  <div *ngIf="loading()" class="status-message">
+    <div class="spinner"></div>
+    <p>Loading game details...</p>
+  </div>
+
+  <div *ngIf="!loading() && errorMessage()" class="error-panel">
+    <h2>Oops! Something went wrong</h2>
+    <p>{{ errorMessage() }}</p>
+
+    <button class="retry-button" (click)="loadGameDetails()">
+      Try again
+    </button>
+  </div>
+
+  <ng-container *ngIf="!loading() && game() as details">
+    <section class="game-hero">
+      <img *ngIf="details.headerArtworkUrl" class="game-artwork" [src]="details.headerArtworkUrl"
+        [alt]="details.name + ' header artwork'" />
+
+      <div class="game-title">
+        <span class="eyebrow">GAME DETAILS</span>
+        <h1>{{ details.name }}</h1>
+
+        <p class="release-date" *ngIf="details.releaseDate">
+          Released {{ details.releaseDate | date:'longDate' }}
+        </p>
+
+        <p class="price" *ngIf="details.price">
+          <span class="discount" *ngIf="details.discountPercent > 0">-{{ details.discountPercent }}%</span>
+          <s class="original-price" *ngIf="details.originalPrice">{{ details.originalPrice }}</s>
+          <span class="current-price">{{ details.price }}</span>
+        </p>
+
+        <a class="achievements-button" [routerLink]="['/games', appId, 'achievements']">
+          View achievements ✦
+        </a>
+
+        <div class="collection-actions">
+          <ng-container *ngIf="authService.isAuthenticated(); else signInFirst">
+            <label for="add-ownership">Ownership</label>
+            <select id="add-ownership" [value]="ownershipStatus"
+              (change)="ownershipStatus = $any($event.target).value">
+              <option value="OWNED">Owned</option>
+              <option value="WANTED">Wishlist</option>
+              <option value="BORROWED">Borrowed</option>
+            </select>
+
+            <label for="add-play-status">Play status</label>
+            <select id="add-play-status" [value]="playStatus"
+              (change)="playStatus = $any($event.target).value">
+              <option value="NOT_YET_PLAYED">Not yet played</option>
+              <option value="PLAYING">Currently playing</option>
+              <option value="PLAYED">Played</option>
+            </select>
+
+            <button type="button" class="add-collection-button" [disabled]="addingToCollection()"
+              (click)="addToCollection()">
+              {{ addingToCollection() ? 'Adding...' : '+ Add to my collection' }}
+            </button>
+          </ng-container>
+
+          <ng-template #signInFirst>
+            <a routerLink="/login" class="achievements-button">
+              Sign in to add this game
+            </a>
+          </ng-template>
+
+          <p *ngIf="collectionMessage()" class="collection-success">
+            {{ collectionMessage() }}
+            <a routerLink="/collection">View collection</a>
+          </p>
+
+          <p *ngIf="collectionError()" class="collection-error">
+            {{ collectionError() }}
+          </p>
+        </div>
+
+
+      </div>
+    </section>
+
+    <section class="info-grid">
+      <article class="info-card">
+        <span class="info-label">DEVELOPER</span>
+        <p>{{ details.developer || 'Not available' }}</p>
+      </article>
+
+      <article class="info-card">
+        <span class="info-label">PUBLISHER</span>
+        <p>{{ details.publisher || 'Not available' }}</p>
+      </article>
+
+      <article class="info-card">
+        <span class="info-label">GENRES</span>
+        <p>{{ details.genres || 'Not available' }}</p>
+      </article>
+
+      <article class="info-card">
+        <span class="info-label">PLATFORMS</span>
+        <p>{{ details.platforms || 'Not available' }}</p>
+      </article>
+    </section>
+
+    <section class="description-section">
+      <h2>About this game <span>♡</span></h2>
+
+      <div class="description" *ngIf="details.description; else noDescription" [innerHTML]="details.description"></div>
+
+      <ng-template #noDescription>
+        <p class="muted">No description is available for this game.</p>
+      </ng-template>
+    </section>
+  </ng-container>
+</div>

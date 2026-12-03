@@ -1,0 +1,70 @@
+:host { display: block; margin-bottom: 24px; }
+
+.steam { display: grid; gap: 14px; }
+h2 { margin: 0 0 4px; font-size: 1.15rem; }
+.small { font-size: 0.88rem; }
+p { margin: 0; }
+
+.link-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+
+  .field { flex: 1 1 280px; }
+}
+
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.avatar { width: 56px; height: 56px; border-radius: 14px; background: #443953; }
+.account-info { flex: 1 1 160px; min-width: 0; }
+.account-info h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.button:disabled { opacity: 0.6; cursor: progress; transform: none; }
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lavender);
+  font-weight: 700;
+}
+
+.result { color: var(--text); }
+.result strong { color: var(--mint); }
+.notice { color: var(--yellow); }
+.error-message { color: var(--danger); }
+
+.pending {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.spinner {
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--border);
+  border-top-color: var(--lavender);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+}

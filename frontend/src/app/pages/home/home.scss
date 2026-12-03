@@ -1,0 +1,213 @@
+// Chart colours: deeper versions of the theme's mint / lavender / pink.
+// The pastel theme tokens are too light to tell apart as fills; these were
+// checked for colour-blind separation against the card surface (#211e30).
+$seg-played: #24a87c;
+$seg-playing: #8a6cf2;
+$seg-not-yet: #e0588c;
+$bar: #8a6cf2;
+
+h1 span { color: var(--lavender); }
+h2 { margin: 0 0 4px; font-size: 1.2rem; }
+.small { font-size: 0.85rem; }
+.state { margin-top: 28px; }
+.pending-note { margin: 20px 0 -8px; }
+.link-button { padding: 0; border: 0; background: none; color: var(--lavender); font-weight: 700; }
+.state.error p { color: var(--danger); }
+
+// ---- Signed-out / empty hero ----
+.hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 28px;
+  padding: 34px;
+  background: linear-gradient(120deg, #29233b, #382940);
+
+  h2 { font-size: 1.6rem; margin-bottom: 10px; }
+  p { max-width: 470px; line-height: 1.7; }
+}
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+.hero-art { font-size: clamp(2rem, 5vw, 4rem); white-space: nowrap; }
+.text-link { color: var(--pink); font-weight: 800; }
+
+.ghost-button {
+  margin-top: 14px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--lavender);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover { border-color: var(--lavender); }
+}
+
+// ---- Headline tiles ----
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin: 28px 0 18px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text);
+}
+a.tile { transition: transform 0.15s ease, border-color 0.15s ease; }
+a.tile:hover { transform: translateY(-2px); border-color: var(--lavender); }
+
+.tile-label { color: var(--muted); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; }
+.tile-value {
+  font-size: 2.2rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+
+  small { color: var(--muted); font-size: 1rem; font-weight: 700; }
+}
+.tile-sub { color: var(--muted); font-size: 0.82rem; }
+
+.meter { height: 8px; margin-top: 6px; border-radius: 99px; overflow: hidden; background: #40364f; }
+.meter-fill { height: 100%; border-radius: inherit; background: $bar; transition: width 0.3s ease; }
+
+// ---- Panels ----
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 18px;
+  margin-bottom: 18px;
+}
+.panel { margin-bottom: 18px; }
+.grid-2 .panel { margin-bottom: 0; }
+.sub-heading { margin: 22px 0 10px; color: var(--muted); font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; }
+
+// ---- Play status stacked bar ----
+.stack {
+  display: flex;
+  gap: 2px; // surface gap between segments
+  height: 14px;
+  margin: 16px 0 14px;
+}
+.stack-seg {
+  min-width: 4px;
+  &:first-child { border-radius: 4px 0 0 4px; }
+  &:last-child { border-radius: 0 4px 4px 0; }
+  &:only-child { border-radius: 4px; }
+}
+.seg-played { background: $seg-played; }
+.seg-playing { background: $seg-playing; }
+.seg-not-yet { background: $seg-not-yet; }
+
+.legend {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; }
+}
+.swatch { flex: 0 0 12px; height: 12px; border-radius: 3px; }
+.legend-label { flex: 1; }
+.legend-value { font-weight: 800; font-variant-numeric: tabular-nums; }
+.legend-pct { min-width: 52px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+
+// ---- Number lists ----
+.ownership,
+.ach-stats {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+
+  div {
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--surface-light);
+  }
+  dt { color: var(--muted); font-size: 0.78rem; font-weight: 700; }
+  dd { margin: 4px 0 0; font-size: 1.4rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+}
+.ownership { grid-template-columns: repeat(3, 1fr); }
+.ach-stats { grid-template-columns: repeat(2, 1fr); margin-top: 16px; }
+
+// ---- Recent achievements ----
+.recent {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li { display: flex; align-items: center; gap: 12px; }
+  img { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 10px; background: #443953; }
+}
+.recent-info {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+
+  a, span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  a { color: var(--text); font-weight: 700; }
+  a:hover { color: var(--lavender); }
+}
+
+// ---- Horizontal bars (per game, genres) ----
+.bars {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(120px, 220px) 1fr auto;
+    align-items: center;
+    gap: 14px;
+  }
+}
+.bar-label {
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+a.bar-label:hover { color: var(--lavender); }
+.bar-track { height: 10px; border-radius: 0 4px 4px 0; background: #40364f; }
+.bar-fill { height: 100%; border-radius: 0 4px 4px 0; background: $bar; }
+.bar-value { min-width: 48px; font-size: 0.85rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+@media (max-width: 600px) {
+  .hero { padding: 24px; flex-direction: column; align-items: flex-start; }
+  .hero-art { align-self: center; }
+  .grid-2 { grid-template-columns: 1fr; }
+  .bars li { grid-template-columns: 1fr auto; }
+  .bars .bar-track { grid-column: 1 / -1; grid-row: 2; }
+}
+
+.rarity { color: var(--yellow); font-weight: 700; white-space: nowrap; }
+
+// ---- Goals preview ----
+.panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.goal-preview {
+  display: grid;
+  gap: 16px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+
+  .meter { margin: 6px 0 4px; }
+}
+.goal-preview-head { display: flex; justify-content: space-between; gap: 10px; }
+.goal-name { font-weight: 700; overflow-wrap: anywhere; }
+.overdue { color: var(--pink); }
+.goal-empty { margin-top: 14px; line-height: 1.6; }
+.solo-feed { margin-top: 18px; }

@@ -1,0 +1,52 @@
+<section class="card panel feed">
+  <div class="feed-head">
+    <div>
+      <h2>Activity</h2>
+      <p class="muted small">
+        {{ friendCount() > 0
+          ? 'You and your ' + friendCount() + (friendCount() === 1 ? ' friend' : ' friends')
+          : 'Your recent gaming' }}
+      </p>
+    </div>
+    <button type="button" class="link-button" (click)="refresh()" [disabled]="loading()">
+      Refresh
+    </button>
+  </div>
+
+  <p *ngIf="loading() && !loaded()" class="muted small">Loading activity…</p>
+  <p *ngIf="errorMessage()" class="error">{{ errorMessage() }}</p>
+
+  <ng-container *ngIf="loaded()">
+    <div *ngIf="items().length === 0" class="feed-empty muted small">
+      <p>Nothing here yet. Start a game, unlock an achievement or reach a goal and it'll show up here.</p>
+      <p *ngIf="friendCount() === 0">
+        <a routerLink="/friends">Add friends</a> to see what they're playing too.
+      </p>
+    </div>
+
+    <ul class="feed-list" *ngIf="items().length > 0">
+      <li *ngFor="let a of items(); trackBy: trackById" [class.mine]="a.mine">
+        <img *ngIf="a.iconUrl || a.coverUrl; else glyph" class="feed-thumb"
+          [class.square]="!!a.iconUrl" [src]="a.iconUrl || a.coverUrl" alt="" loading="lazy" />
+        <ng-template #glyph>
+          <span class="feed-thumb glyph" aria-hidden="true">{{ icon(a) }}</span>
+        </ng-template>
+
+        <p class="feed-text">
+          <strong>{{ who(a) }}</strong>
+          {{ ' ' + text(a).before }}<a *ngIf="text(a).game && a.steamAppId"
+            [routerLink]="['/games', a.steamAppId]">{{ text(a).game }}</a>{{ text(a).after }}
+        </p>
+
+        <time class="muted small" [attr.datetime]="a.createdAt" [title]="a.createdAt | date:'medium'">
+          {{ timeAgo(a.createdAt) }}
+        </time>
+      </li>
+    </ul>
+
+    <button type="button" class="ghost-button" *ngIf="nextBeforeId() !== null"
+      (click)="loadMore()" [disabled]="loading()">
+      {{ loading() ? 'Loading…' : 'Show older' }}
+    </button>
+  </ng-container>
+</section>
