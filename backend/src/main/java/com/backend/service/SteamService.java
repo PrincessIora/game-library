@@ -51,46 +51,49 @@ public class SteamService {
             );
         }
 
-        String url = UriComponentsBuilder
-                .fromUriString(
-                        "https://store.steampowered.com/api/storesearch/"
-                )
+        // The store's search page in JSON form. Unlike /api/storesearch
+        // (capped at 10), it honours "count". category1=998 = games only.
+        // Pass a URI, not a String: RestClient treats a String as a
+        // template and encodes it again, turning "%20" into "%2520".
+        URI uri = UriComponentsBuilder
+                .fromUriString("https://store.steampowered.com/search/results/")
                 .queryParam("term", term.trim())
+                .queryParam("json", 1)
+                .queryParam("count", SEARCH_RESULT_COUNT)
+                .queryParam("category1", 998)
                 .queryParam("l", "english")
                 .queryParam("cc", "US")
                 .build()
                 .encode()
-                .toUriString();
+                .toUri();
 
         JsonNode response = restClient.get()
-                .uri(url)
+                .uri(uri)
                 .retrieve()
                 .body(JsonNode.class);
 
         List<SteamGameDto> games = new ArrayList<>();
 
-        if (response == null ||
-                !response.has("items") ||
-                !response.get("items").isArray()) {
+        if (response == null || !response.path("items").isArray()) {
             return games;
         }
 
         for (JsonNode item : response.get("items")) {
-            long appId = item.path("id").asLong(0);
             String name = item.path("name").asText("");
-            String imageUrl = item.path("tiny_image").asText("");
+            // Items carry no ID field; the App ID is in the image URL.
+            Matcher id = APP_ID_IN_URL.matcher(item.path("logo").asText(""));
 
-            if (appId > 0 && !name.isBlank()) {
-                games.add(new SteamGameDto(
-                        appId,
-                        name,
-                        imageUrl.isBlank() ? null : imageUrl
-                ));
+            if (id.find() && !name.isBlank()) {
+                long appId = Long.parseLong(id.group(1));
+                games.add(new SteamGameDto(appId, name, headerImageUrl(appId)));
             }
         }
 
         return games;
     }
+
+    private static final int SEARCH_RESULT_COUNT = 50;
+    private static final Pattern APP_ID_IN_URL = Pattern.compile("/apps/(\\d+)/");
 
     public GameDetailsDto getGameDetails(long appId) {
         if (appId <= 0) {
@@ -98,7 +101,7 @@ public class SteamService {
                     "A valid Steam App ID is required");
         }
 
-        String url = UriComponentsBuilder
+        URI url = UriComponentsBuilder
                 .fromUriString(
                         "https://store.steampowered.com/api/appdetails")
                 .queryParam("appids", appId)
@@ -106,7 +109,7 @@ public class SteamService {
                 .queryParam("cc", "US")
                 .build()
                 .encode()
-                .toUriString();
+                .toUri();
 
         JsonNode response = restClient.get()
                 .uri(url)
@@ -141,6 +144,23 @@ public class SteamService {
                 data.path("release_date").path("date").asText("")
         );
 
+        // price_overview is missing for free games and for games that
+        // aren't sold in the US store (unreleased, delisted).
+        JsonNode priceNode = data.path("price_overview");
+        String price = null;
+        String originalPrice = null;
+        int discountPercent = 0;
+
+        if (data.path("is_free").asBoolean(false)) {
+            price = "Free to Play";
+        } else if (priceNode.isObject()) {
+            price = priceNode.path("final_formatted").asText("");
+            discountPercent = priceNode.path("discount_percent").asInt(0);
+            if (discountPercent > 0) {
+                originalPrice = priceNode.path("initial_formatted").asText("");
+            }
+        }
+
         return new GameDetailsDto(
                 name,
                 description,
@@ -149,7 +169,10 @@ public class SteamService {
                 developer,
                 publisher,
                 genres,
-                platforms
+                platforms,
+                price == null || price.isBlank() ? null : price,
+                originalPrice == null || originalPrice.isBlank() ? null : originalPrice,
+                discountPercent
         );
     }
 

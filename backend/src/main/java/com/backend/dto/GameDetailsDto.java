@@ -11,6 +11,9 @@ public record GameDetailsDto (
     String developer,
     String publisher,
     String genres,
-    String platforms
+    String platforms,
+    String price,           // "$69.99" or "Free to Play"; null if not sold
+    String originalPrice,   // pre-discount price; null unless on sale
+    int discountPercent
     ){
 }
