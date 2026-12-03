@@ -4,6 +4,7 @@ import com.backend.entity.User;
 import com.backend.service.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -50,12 +51,23 @@ public class UserController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<User> updateUser(
+    public ResponseEntity<?> updateUser(
             @PathVariable int id,
-            @RequestBody User updated) {
+            @RequestBody User updated,
+            Authentication authentication) {
 
-        boolean success =
-                userService.updateUser(id, updated);
+        if (!isCurrentUser(id, authentication)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body("You can only change your own account");
+        }
+
+        boolean success;
+        try {
+            success = userService.updateUser(id, updated);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(e.getMessage());
+        }
 
         if (!success) {
             return ResponseEntity.notFound().build();
@@ -67,8 +79,14 @@ public class UserController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteUser(
-            @PathVariable int id) {
+    public ResponseEntity<?> deleteUser(
+            @PathVariable int id,
+            Authentication authentication) {
+
+        if (!isCurrentUser(id, authentication)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body("You can only delete your own account");
+        }
 
         boolean deleted =
                 userService.deleteUser(id);
@@ -78,6 +96,14 @@ public class UserController {
         }
 
         return ResponseEntity.noContent().build();
+    }
+
+    private boolean isCurrentUser(int id, Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return false;
+        }
+        User current = userService.findByUsername(authentication.getName());
+        return current != null && current.getId() == id;
     }
 }
 

@@ -194,3 +194,20 @@ a.bar-label:hover { color: var(--lavender); }
 }
 
 .rarity { color: var(--yellow); font-weight: 700; white-space: nowrap; }
+
+// ---- Goals preview ----
+.panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.goal-preview {
+  display: grid;
+  gap: 16px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+
+  .meter { margin: 6px 0 4px; }
+}
+.goal-preview-head { display: flex; justify-content: space-between; gap: 10px; }
+.goal-name { font-weight: 700; overflow-wrap: anywhere; }
+.overdue { color: var(--pink); }
+.goal-empty { margin-top: 14px; line-height: 1.6; }
+.solo-feed { margin-top: 18px; }

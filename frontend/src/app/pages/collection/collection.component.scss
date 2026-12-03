@@ -341,3 +341,88 @@
     grid-column: auto;
   }
 }
+
+// ---- Time to beat ----
+.ttb {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #1c1828;
+}
+
+.ttb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ttb-label {
+  color: #e5dcf3;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.ttb-edit,
+.ttb-cancel {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lavender);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ttb-meter {
+  height: 6px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: #40364f;
+}
+
+.ttb-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: #8a6cf2;
+}
+
+.ttb-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+
+  input {
+    width: 80px;
+    padding: 6px 8px;
+    border: 1px solid #59456d;
+    border-radius: 8px;
+    background: #171320;
+    color: #f5f0ff;
+  }
+
+  button:not(.ttb-cancel) {
+    padding: 6px 10px;
+    border: 1px solid #59456d;
+    border-radius: 8px;
+    background: #2b2340;
+    color: #f5f0ff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  button:disabled { opacity: 0.55; cursor: not-allowed; }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

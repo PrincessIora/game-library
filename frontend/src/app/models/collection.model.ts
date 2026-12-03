@@ -21,6 +21,14 @@ export interface CollectionEntry {
   platforms: string[];
   ownershipStatus: OwnershipStatus;
   playStatus: PlayStatus;
+  /** Steam playtime in minutes; null = not synced from Steam. */
+  playtimeMinutes: number | null;
+  /** Genre-based estimate; null = unknown. */
+  estimatedHoursToBeat: number | null;
+  /** The user's own figure; null = not set. */
+  customHoursToBeat: number | null;
+  /** Whichever of the two applies. */
+  hoursToBeat: number | null;
 }
 
 export interface CollectionRequest {

@@ -15,6 +15,18 @@ public interface  CollectionRepository extends JpaRepository<Collection, Integer
     List<Collection> findAllByUser_Id(int userId);
     Optional<Collection> findByIdAndUser_Id(int id, int userId);
     boolean existsByUser_IdAndGame_Id(int userId, int gameId);
+
+    Optional<Collection> findByUser_IdAndGame_Id(int userId, int gameId);
+
+    Optional<Collection> findByUser_IdAndGame_ExternalGameId(int userId, long steamAppId);
+
+    // Every entry for a user with its game, for the play-next picker.
+    @Query("""
+            select c from Collection c
+            join fetch c.game
+            where c.user.id = :userId
+            """)
+    List<Collection> findAllWithGameByUserId(@Param("userId") int userId);
     List<Collection> findByUserId(int id);
     List<Collection> findByPlayStatus(PlayStatus playStatus);
     List<Collection> findByOwnershipStatus(OwnershipStatus ownershipStatus);

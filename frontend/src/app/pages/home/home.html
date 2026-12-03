@@ -39,6 +39,7 @@
         </div>
         <div class="hero-art" aria-hidden="true">🌱</div>
       </section>
+      <app-activity-feed *ngIf="s.collection.total === 0 && s.achievements.total === 0" class="solo-feed" />
 
       <ng-container *ngIf="s.collection.total > 0 || s.achievements.total > 0">
         <p *ngIf="s.pendingGames > 0" class="pending-note muted small" role="status">
@@ -73,6 +74,46 @@
             <span class="tile-sub">of {{ s.achievements.gamesWithAchievements }} with achievements</span>
           </div>
         </section>
+
+        <!-- Goals and friends' activity -->
+        <div class="grid-2">
+          <section class="card panel goals-panel">
+            <div class="panel-head">
+              <div>
+                <h2>Goals</h2>
+                <p class="muted small" *ngIf="goals() as g">
+                  {{ g.length - completedGoalCount() }} in progress · {{ completedGoalCount() }} completed
+                </p>
+              </div>
+              <a class="text-link small" routerLink="/goals">All goals →</a>
+            </div>
+
+            <ul class="goal-preview" *ngIf="activeGoals().length; else noGoals">
+              <li *ngFor="let goal of activeGoals()">
+                <div class="goal-preview-head">
+                  <span class="goal-name">{{ goal.description }}</span>
+                  <span class="muted small" [class.overdue]="goal.status === 'OVERDUE'" *ngIf="goal.daysLeft !== null">
+                    {{ goal.daysLeft < 0 ? 'Overdue' : goal.daysLeft === 0 ? 'Due today' : goal.daysLeft + 'd left' }}
+                  </span>
+                </div>
+                <div class="meter" role="progressbar" [attr.aria-label]="goal.description"
+                  [attr.aria-valuenow]="goal.percent" aria-valuemin="0" aria-valuemax="100">
+                  <div class="meter-fill" [style.width.%]="goal.percent"></div>
+                </div>
+                <span class="muted small">{{ goal.progressLabel }}</span>
+              </li>
+            </ul>
+            <ng-template #noGoals>
+              <p class="muted small goal-empty">
+                No goals in progress.
+                <a routerLink="/goals">Set one</a>, or let us
+                <a routerLink="/play-next">pick your next game</a>.
+              </p>
+            </ng-template>
+          </section>
+
+          <app-activity-feed />
+        </div>
 
         <div class="grid-2">
           <!-- Play status: part-to-whole of the collection -->

@@ -22,7 +22,7 @@ public class UserService {
     }
 
     public User getUserById(int id) {
-        return repo.findById(id).get();
+        return repo.findById(id).orElse(null);
     }
 
     public User findByUsername(String username) {
@@ -52,7 +52,15 @@ public class UserService {
             return false;
         }
 
-        existing.setUsername(user.getUsername());
+        if (user.getUsername() != null && !user.getUsername().isBlank()) {
+            User other = findByUsername(user.getUsername());
+            if (other != null && other.getId() != id) {
+                throw new IllegalArgumentException(
+                        "Username '" + user.getUsername() + "' is already in use"
+                );
+            }
+            existing.setUsername(user.getUsername());
+        }
         if(user.getPassword() != null && !user.getPassword().isBlank()) {
             existing.setPassword(encoder.encode(user.getPassword()));
         }

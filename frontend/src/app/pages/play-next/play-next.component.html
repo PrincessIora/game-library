@@ -1,0 +1,103 @@
+<div class="page">
+  <p class="eyebrow">✿ CAN'T DECIDE?</p>
+  <h1>What should I <span>play next?</span></h1>
+  <p class="muted intro">
+    We'll pick something from your backlog, leaning towards games you've started, games you have goals for and genres you love.
+  </p>
+
+  <section class="card filters" aria-label="Picker options">
+    <div class="field">
+      <label for="pn-hours">How much time have you got?</label>
+      <select id="pn-hours" [ngModel]="maxHours()" (ngModelChange)="maxHours.set($event); onFilterChange()">
+        <option *ngFor="let o of hoursOptions" [ngValue]="o.value">{{ o.label }}</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="pn-genre">In the mood for</label>
+      <select id="pn-genre" [ngModel]="genre()" (ngModelChange)="genre.set($event); onFilterChange()">
+        <option value="">Anything</option>
+        <option *ngFor="let g of genreOptions()" [value]="g">{{ g }}</option>
+      </select>
+    </div>
+
+    <div class="checks">
+      <label class="check">
+        <input type="checkbox" [ngModel]="includeStarted()" (ngModelChange)="includeStarted.set($event); onFilterChange()" />
+        Include games I've started
+      </label>
+      <label class="check">
+        <input type="checkbox" [ngModel]="includeWishlist()" (ngModelChange)="includeWishlist.set($event); onFilterChange()" />
+        Include my wishlist
+      </label>
+    </div>
+
+    <button type="button" class="button pick-button" (click)="pickGame()" [disabled]="loading()">
+      {{ loading() ? 'Picking…' : result() ? '🎲 Pick again' : '🎲 Pick a game for me' }}
+    </button>
+  </section>
+
+  <p class="error" *ngIf="errorMessage()" role="alert">{{ errorMessage() }}</p>
+
+  <ng-container *ngIf="result() as r">
+    <section class="card empty" *ngIf="!pick()">
+      <div class="empty-icon" aria-hidden="true">🌙</div>
+      <h2>Nothing matches</h2>
+      <p class="muted">
+        No unfinished games fit those options. Try a longer time, another genre, or including your wishlist.
+      </p>
+      <a class="text-link" routerLink="/collection">Go to your collection →</a>
+    </section>
+
+    <ng-container *ngIf="pick() as p">
+      <article class="card pick" aria-live="polite">
+        <img class="pick-cover" [src]="p.game.artworkUrl" [alt]="p.game.gameName + ' artwork'" />
+
+        <div class="pick-body">
+          <p class="eyebrow">Tonight's pick</p>
+          <h2><a [routerLink]="['/games', p.game.steamAppId]">{{ p.game.gameName }}</a></h2>
+
+          <div class="pick-meta">
+            <span class="pill">⏱ {{ hoursLabel(p) }}</span>
+            <span class="pill" *ngIf="p.game.playStatus === 'PLAYING'">▶ Playing</span>
+            <span class="pill" *ngIf="p.game.ownershipStatus === 'WANTED'">♡ Wishlist</span>
+            <span class="pill" *ngFor="let g of p.game.genres.slice(0, 3)">{{ g }}</span>
+          </div>
+
+          <h3 class="why">Why this one</h3>
+          <ul class="reasons">
+            <li *ngFor="let reason of p.reasons">{{ reason }}</li>
+          </ul>
+
+          <div class="pick-actions">
+            <button type="button" class="button" *ngIf="p.game.playStatus !== 'PLAYING' && p.game.ownershipStatus !== 'WANTED'"
+              (click)="startPlaying()" [disabled]="starting()">
+              {{ starting() ? 'Saving…' : '▶ Start playing' }}
+            </button>
+            <a class="button secondary" routerLink="/goals"
+              [queryParams]="{ type: 'FINISH_GAME', game: p.game.steamAppId }">🎯 Set a goal to finish it</a>
+          </div>
+          <p class="started" *ngIf="startedMessage()" role="status">{{ startedMessage() }}</p>
+        </div>
+      </article>
+
+      <section *ngIf="r.alternatives.length" class="alternatives" aria-labelledby="alt-heading">
+        <h2 id="alt-heading">Or maybe…</h2>
+        <div class="alt-grid">
+          <button type="button" class="card alt" *ngFor="let a of r.alternatives" (click)="choose(a)"
+            [attr.aria-label]="'Pick ' + a.game.gameName + ' instead'">
+            <img [src]="a.game.artworkUrl" alt="" loading="lazy" />
+            <span class="alt-title">{{ a.game.gameName }}</span>
+            <span class="muted small">{{ hoursLabel(a) }}</span>
+          </button>
+        </div>
+      </section>
+
+      <p class="muted small count">
+        Picked from {{ r.candidateCount }} {{ r.candidateCount === 1 ? 'game' : 'games' }} that match.
+        Time-to-beat figures are rough estimates from each game's genres; set your own on the
+        <a routerLink="/collection">collection page</a>.
+      </p>
+    </ng-container>
+  </ng-container>
+</div>

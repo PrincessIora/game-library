@@ -35,6 +35,16 @@ public class Collection {
     @Column(name = "play_status", nullable = false)
     private PlayStatus playStatus = PlayStatus.NOT_YET_PLAYED;
 
+    // Total Steam playtime in minutes, refreshed on every library sync;
+    // null = never synced from Steam (e.g. added by hand).
+    @Column(name = "playtime_minutes")
+    private Integer playtimeMinutes;
+
+    // The user's own "hours to beat" for this game; null = use the
+    // genre-based estimate (see TimeToBeatEstimator).
+    @Column(name = "custom_hours_to_beat")
+    private Integer customHoursToBeat;
+
     public Collection() {}
 
     public Collection(User user, Game game) {
@@ -76,5 +86,21 @@ public class Collection {
 
     public void setPlayStatus(PlayStatus playStatus) {
         this.playStatus = playStatus;
+    }
+
+    public Integer getPlaytimeMinutes() {
+        return playtimeMinutes;
+    }
+
+    public void setPlaytimeMinutes(Integer playtimeMinutes) {
+        this.playtimeMinutes = playtimeMinutes;
+    }
+
+    public Integer getCustomHoursToBeat() {
+        return customHoursToBeat;
+    }
+
+    public void setCustomHoursToBeat(Integer customHoursToBeat) {
+        this.customHoursToBeat = customHoursToBeat;
     }
 }

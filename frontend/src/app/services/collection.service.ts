@@ -59,6 +59,17 @@ export class CollectionService {
     );
   }
 
+  /** hours = null goes back to the genre-based estimate. */
+  setHoursToBeat(entryId: number, hours: number | null): Observable<CollectionEntry> {
+    return defer(() =>
+      this.http.put<CollectionEntry>(
+        `${this.apiUrl}/${entryId}/hours-to-beat`,
+        { hours },
+        { headers: this.authService.getAuthorizationHeaders() }
+      )
+    );
+  }
+
   removeGame(entryId: number): Observable<void> {
     return defer(() =>
       this.http.delete<void>(`${this.apiUrl}/${entryId}`, {

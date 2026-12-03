@@ -16,5 +16,12 @@ public record CollectionResponse(
         List<String> genres,
         List<String> platforms,
         OwnershipStatus ownershipStatus,
-        PlayStatus playStatus
+        PlayStatus playStatus,
+        // Steam playtime in minutes; null = not synced from Steam.
+        Integer playtimeMinutes,
+        // Genre-based estimate (null = unknown) and the user's own figure
+        // (null = not set); hoursToBeat is whichever applies.
+        Integer estimatedHoursToBeat,
+        Integer customHoursToBeat,
+        Integer hoursToBeat
 ) {}

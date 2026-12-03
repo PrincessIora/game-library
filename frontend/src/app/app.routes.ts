@@ -8,6 +8,8 @@ import { GameDetailsComponent } from './pages/game-details/game-details.componen
 import { AchievementsComponent } from './pages/achievements/achievements.component';
 import { CollectionComponent } from './pages/collection/collection.component';
 import { FriendsComponent } from './pages/friends/friends.component';
+import { GoalsComponent } from './pages/goals/goals.component';
+import { PlayNextComponent } from './pages/play-next/play-next.component';
 
 export const routes: Routes = [
   { path: 'login', component: AuthComponent },
@@ -18,6 +20,8 @@ export const routes: Routes = [
   { path: 'games/:id/achievements', component: AchievementsComponent },
   { path: 'games/:id', component: GameDetailsComponent },
   { path: 'collection', component: CollectionComponent },
+  { path: 'play-next', component: PlayNextComponent },
+  { path: 'goals', component: GoalsComponent },
   { path: 'friends', component: FriendsComponent },
   { path: 'friends/:steamId', component: FriendsComponent },
 

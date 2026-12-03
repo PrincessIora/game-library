@@ -45,6 +45,7 @@ public class SteamPlayerService {
     private final UserService userService;
     private final UserRepository userRepository;
     private final TransactionTemplate tx;
+    private final ActivityService activityService;
 
     public SteamPlayerService(
             SteamService steamService,
@@ -55,7 +56,8 @@ public class SteamPlayerService {
             GameService gameService,
             UserService userService,
             UserRepository userRepository,
-            PlatformTransactionManager transactionManager) {
+            PlatformTransactionManager transactionManager,
+            ActivityService activityService) {
         this.steamService = steamService;
         this.achievementService = achievementService;
         this.achievementRepository = achievementRepository;
@@ -65,6 +67,7 @@ public class SteamPlayerService {
         this.userService = userService;
         this.userRepository = userRepository;
         this.tx = new TransactionTemplate(transactionManager);
+        this.activityService = activityService;
     }
 
     /** For the achievements page: import the signed-in user's unlocks for one game. */
@@ -120,7 +123,8 @@ public class SteamPlayerService {
                     .findForUserAndGame(userId, gameId).stream()
                     .collect(Collectors.toMap(ua -> ua.getAchievement().getId(), Function.identity()));
 
-            int unlocked = 0, imported = 0;
+            int unlocked = 0, imported = 0, recent = 0;
+            LocalDateTime recentCutoff = LocalDateTime.now().minus(ActivityService.steamUnlockRecency());
             List<UserAchievement> toSave = new ArrayList<>();
 
             for (SteamPlayerAchievementDto unlock : unlocks.get()) {
@@ -139,9 +143,12 @@ public class SteamPlayerService {
                 entry.setFromSteam(true);
                 toSave.add(entry);
                 imported++;
+                if (entry.getCompletedAt().isAfter(recentCutoff)) recent++;
             }
 
             userAchievementRepository.saveAll(toSave);
+            // Only fresh unlocks go in the feed, not years of history.
+            activityService.steamAchievementsUnlocked(user, game, recent);
             return new SteamAchievementImportResponse(true, unlocked, imported, total);
         });
     }

@@ -19,6 +19,8 @@ import { AuthService } from './services/auth.service';
         <a routerLink="/home" routerLinkActive="active">Dashboard</a>
         <a routerLink="/games/search" routerLinkActive="active">Find games</a>
         <a routerLink="/collection" routerLinkActive="active">My Collection</a>
+        <a routerLink="/play-next" routerLinkActive="active">Play next</a>
+        <a routerLink="/goals" routerLinkActive="active">Goals</a>
         <a routerLink="/friends" routerLinkActive="active">Friends</a>
 
 

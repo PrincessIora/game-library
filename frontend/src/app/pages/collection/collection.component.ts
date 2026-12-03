@@ -54,6 +54,10 @@ export class CollectionComponent implements OnInit {
   removingId = signal<number | null>(null);
   updatingId = signal<number | null>(null);
 
+  // Time-to-beat editor: the entry being edited and the typed value.
+  editingHoursId = signal<number | null>(null);
+  hoursDraft = signal<number | null>(null);
+
   // Filter state
   search = signal('');
   platform = signal('');
@@ -251,6 +255,78 @@ export class CollectionComponent implements OnInit {
           );
         }
       });
+  }
+
+  // ---- Time to beat ----
+
+  ttbLabel(entry: CollectionEntry): string {
+    const hours = entry.hoursToBeat;
+    const played = this.playedHours(entry);
+    const playedText = played > 0 ? ` · ${this.formatHours(played)} played` : '';
+
+    if (hours === null) {
+      return played > 0 ? `${this.formatHours(played)} played` : 'Time to beat unknown';
+    }
+    return `${entry.customHoursToBeat ? '' : '~'}${hours} h to beat${playedText}`;
+  }
+
+  ttbTitle(entry: CollectionEntry): string {
+    if (entry.customHoursToBeat) return 'Your own estimate';
+    if (entry.estimatedHoursToBeat) return "Rough estimate based on the game's genres";
+    return 'Not enough information for an estimate yet';
+  }
+
+  playtimePercent(entry: CollectionEntry): number {
+    if (!entry.hoursToBeat) return 0;
+    return Math.min(100, Math.round(this.playedHours(entry) / entry.hoursToBeat * 100));
+  }
+
+  startEditHours(entry: CollectionEntry): void {
+    this.hoursDraft.set(entry.customHoursToBeat ?? entry.estimatedHoursToBeat);
+    this.editingHoursId.set(entry.id);
+    this.actionError.set('');
+  }
+
+  saveHours(entry: CollectionEntry): void {
+    const hours = Number(this.hoursDraft());
+    if (!Number.isInteger(hours) || hours < 1 || hours > 1000) {
+      this.actionError.set('Hours to beat must be a whole number from 1 to 1000.');
+      return;
+    }
+    this.submitHours(entry, hours);
+  }
+
+  resetHours(entry: CollectionEntry): void {
+    this.submitHours(entry, null);
+  }
+
+  private submitHours(entry: CollectionEntry, hours: number | null): void {
+    if (this.updatingId() !== null) return;
+
+    this.updatingId.set(entry.id);
+    this.actionError.set('');
+
+    this.collectionService.setHoursToBeat(entry.id, hours)
+      .pipe(finalize(() => this.updatingId.set(null)))
+      .subscribe({
+        next: updated => {
+          this.replaceEntry(updated);
+          this.editingHoursId.set(null);
+        },
+        error: error => {
+          this.actionError.set(
+            this.describeActionError(error, 'Could not save hours to beat.')
+          );
+        }
+      });
+  }
+
+  private playedHours(entry: CollectionEntry): number {
+    return entry.playtimeMinutes ? entry.playtimeMinutes / 60 : 0;
+  }
+
+  private formatHours(hours: number): string {
+    return hours < 10 ? `${Math.round(hours * 10) / 10} h` : `${Math.round(hours)} h`;
   }
 
   formatReleaseDate(value: string | null): string {

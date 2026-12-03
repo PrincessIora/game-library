@@ -44,6 +44,7 @@ public class SteamAccountService {
     private final CollectionRepository collectionRepository;
     private final GameRepository gameRepository;
     private final SteamFriendRepository friendRepository;
+    private final ActivityService activityService;
 
     public SteamAccountService(
             SteamService steamService,
@@ -52,7 +53,8 @@ public class SteamAccountService {
             UserRepository userRepository,
             CollectionRepository collectionRepository,
             GameRepository gameRepository,
-            SteamFriendRepository friendRepository) {
+            SteamFriendRepository friendRepository,
+            ActivityService activityService) {
         this.steamService = steamService;
         this.enrichmentService = enrichmentService;
         this.userService = userService;
@@ -60,6 +62,7 @@ public class SteamAccountService {
         this.collectionRepository = collectionRepository;
         this.gameRepository = gameRepository;
         this.friendRepository = friendRepository;
+        this.activityService = activityService;
     }
 
     /** Empty if no Steam account is linked. */
@@ -161,6 +164,7 @@ public class SteamAccountService {
                 Collection created = new Collection(user, gamesByApp.get(o.appId()));
                 created.setOwnershipStatus(OwnershipStatus.OWNED);
                 created.setPlayStatus(fromPlaytime);
+                created.setPlaytimeMinutes(o.playtimeForever());
                 toSave.add(created);
                 added++;
                 continue;
@@ -178,14 +182,24 @@ public class SteamAccountService {
             }
 
             if (changed) {
-                toSave.add(entry);
                 updated++;
             } else {
                 unchanged++;
             }
+
+            // Playtime is refreshed every sync but doesn't count as an
+            // "update" in the summary the user sees.
+            boolean playtimeChanged = !Integer.valueOf(o.playtimeForever()).equals(entry.getPlaytimeMinutes());
+            if (playtimeChanged) {
+                entry.setPlaytimeMinutes(o.playtimeForever());
+            }
+            if (changed || playtimeChanged) {
+                toSave.add(entry);
+            }
         }
 
         collectionRepository.saveAll(toSave);
+        activityService.librarySynced(user, added);
 
         // Games never played can't have unlocks, so only played ones are imported.
         List<Integer> played = owned.values().stream()

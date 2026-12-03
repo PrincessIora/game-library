@@ -228,6 +228,61 @@
             <span class="tag platform" *ngFor="let name of entry.platforms">{{ name }}</span>
           </div>
 
+          <div class="ttb">
+            <div class="ttb-row">
+              <span class="ttb-label" [title]="ttbTitle(entry)">⏱ {{ ttbLabel(entry) }}</span>
+              <button
+                type="button"
+                class="ttb-edit"
+                *ngIf="editingHoursId() !== entry.id"
+                (click)="startEditHours(entry)"
+                [attr.aria-label]="'Set hours to beat for ' + entry.gameName"
+              >
+                {{ entry.customHoursToBeat ? 'Edit' : 'Set my own' }}
+              </button>
+            </div>
+
+            <div
+              class="ttb-meter"
+              *ngIf="entry.hoursToBeat && entry.playtimeMinutes"
+              role="progressbar"
+              [attr.aria-label]="'Playtime towards time to beat for ' + entry.gameName"
+              [attr.aria-valuenow]="playtimePercent(entry)"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <div class="ttb-fill" [style.width.%]="playtimePercent(entry)"></div>
+            </div>
+
+            <form
+              *ngIf="editingHoursId() === entry.id"
+              class="ttb-form"
+              (ngSubmit)="saveHours(entry)"
+            >
+              <label class="visually-hidden" [for]="'hours-' + entry.id">Hours to beat</label>
+              <input
+                [id]="'hours-' + entry.id"
+                name="hours"
+                type="number"
+                min="1"
+                max="1000"
+                placeholder="Hours"
+                [ngModel]="hoursDraft()"
+                (ngModelChange)="hoursDraft.set($event)"
+              />
+              <button type="submit" [disabled]="updatingId() === entry.id">Save</button>
+              <button
+                type="button"
+                *ngIf="entry.customHoursToBeat"
+                [disabled]="updatingId() === entry.id"
+                (click)="resetHours(entry)"
+              >
+                Use estimate
+              </button>
+              <button type="button" class="ttb-cancel" (click)="editingHoursId.set(null)">Cancel</button>
+            </form>
+          </div>
+
           <label [for]="'ownership-' + entry.id">Ownership</label>
           <select
             #ownershipSelect

@@ -27,6 +27,7 @@ public class UserAchievementService {
     private final GameService gameService;
     private final SteamService steamService;
     private final UserService userService;
+    private final ActivityService activityService;
 
     public UserAchievementService(
             UserAchievementRepository repo,
@@ -35,7 +36,8 @@ public class UserAchievementService {
             GameRepository gameRepository,
             GameService gameService,
             SteamService steamService,
-            UserService userService) {
+            UserService userService,
+            ActivityService activityService) {
         this.repo = repo;
         this.achievementRepository = achievementRepository;
         this.achievementService = achievementService;
@@ -43,6 +45,7 @@ public class UserAchievementService {
         this.gameService = gameService;
         this.steamService = steamService;
         this.userService = userService;
+        this.activityService = activityService;
     }
 
     @Transactional(readOnly = true)
@@ -77,6 +80,7 @@ public class UserAchievementService {
                 .findByUser_IdAndAchievement_Id(user.getId(), achievement.getId())
                 .orElseGet(() -> new UserAchievement(user, achievement));
 
+        boolean newlyCompleted = completed && !entry.isCompleted();
         if (completed) {
             // Re-marking an already completed achievement keeps the original date.
             if (!entry.isCompleted() || entry.getCompletedAt() == null) {
@@ -89,7 +93,11 @@ public class UserAchievementService {
         // Marked by hand now, so it no longer reflects a Steam unlock.
         entry.setFromSteam(false);
 
-        return toResponse(repo.save(entry));
+        UserAchievementResponse response = toResponse(repo.save(entry));
+        if (newlyCompleted) {
+            activityService.achievementUnlocked(user, game, achievement);
+        }
+        return response;
     }
 
     private Game findOrImportGame(long steamAppId) {

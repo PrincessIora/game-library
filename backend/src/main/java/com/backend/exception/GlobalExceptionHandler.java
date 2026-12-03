@@ -2,6 +2,7 @@ package com.backend.exception;
 
 import com.backend.dto.ApiError;
 import com.backend.service.CollectionService;
+import com.backend.service.GoalService;
 import com.backend.service.SteamService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -78,6 +79,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleCollectionNotFound(
             CollectionService.CollectionNotFoundException e) {
 
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiError(HttpStatus.NOT_FOUND.value(), e.getMessage()));
+    }
+
+    @ExceptionHandler(GoalService.GoalNotFoundException.class)
+    public ResponseEntity<ApiError> handleGoalNotFound(GoalService.GoalNotFoundException e) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(new ApiError(HttpStatus.NOT_FOUND.value(), e.getMessage()));
     }

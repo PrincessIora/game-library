@@ -30,6 +30,7 @@ public class CollectionService {
     private final GameService gameService;
     private final SteamService steamService;
     private final AchievementService achievementService;
+    private final ActivityService activityService;
 
     public CollectionService(
             CollectionRepository collectionRepository,
@@ -37,13 +38,15 @@ public class CollectionService {
             UserService userService,
             GameService gameService,
             SteamService steamService,
-            AchievementService achievementService) {
+            AchievementService achievementService,
+            ActivityService activityService) {
         this.collectionRepository = collectionRepository;
         this.gameRepository = gameRepository;
         this.userService = userService;
         this.gameService = gameService;
         this.steamService = steamService;
         this.achievementService = achievementService;
+        this.activityService = activityService;
     }
 
     @Transactional(readOnly = true)
@@ -118,6 +121,7 @@ public class CollectionService {
                         : request.playStatus());
 
         CollectionResponse response = toResponse(collectionRepository.save(entry));
+        activityService.gameAdded(user, game, entry.getOwnershipStatus());
 
         // Needed for dashboard achievement totals.
         achievementService.syncIfNeeded(game);
@@ -144,10 +148,31 @@ public class CollectionService {
             entry.setOwnershipStatus(ownershipStatus);
         }
 
+        PlayStatus before = entry.getPlayStatus();
         if (playStatus != null) {
             entry.setPlayStatus(playStatus);
         }
 
+        CollectionResponse response = toResponse(collectionRepository.save(entry));
+        activityService.playStatusChanged(user, entry.getGame(), before, entry.getPlayStatus());
+        return response;
+    }
+
+    /** Sets the user's own hours-to-beat for a game; null goes back to the estimate. */
+    @Transactional
+    public CollectionResponse setHoursToBeat(String username, int entryId, Integer hours) {
+        if (hours != null && (hours < 1 || hours > 1000)) {
+            throw new IllegalArgumentException("Hours to beat must be between 1 and 1000");
+        }
+
+        User user = requireUser(username);
+        Collection entry = collectionRepository
+                .findByIdAndUser_Id(entryId, user.getId())
+                .orElseThrow(() ->
+                        new CollectionNotFoundException(
+                                "Collection entry not found"));
+
+        entry.setCustomHoursToBeat(hours);
         return toResponse(collectionRepository.save(entry));
     }
 
@@ -207,7 +232,7 @@ public class CollectionService {
         return gameService.importSteamGame(steamAppId, details);
     }
 
-    private CollectionResponse toResponse(Collection entry) {
+    CollectionResponse toResponse(Collection entry) {
         Game game = entry.getGame();
 
         return new CollectionResponse(
@@ -220,7 +245,11 @@ public class CollectionService {
                 game.getGenres().stream().map(Genre::getName).toList(),
                 game.getPlatforms().stream().map(Platform::getName).toList(),
                 entry.getOwnershipStatus(),
-                entry.getPlayStatus()
+                entry.getPlayStatus(),
+                entry.getPlaytimeMinutes(),
+                TimeToBeatEstimator.estimateHours(entry),
+                entry.getCustomHoursToBeat(),
+                TimeToBeatEstimator.hoursToBeat(entry)
         );
     }
 

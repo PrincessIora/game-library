@@ -6,6 +6,9 @@ import { finalize } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { StatsService } from '../../services/stats.service';
 import { DashboardStats } from '../../models/dashboard-stats.model';
+import { GoalService } from '../../services/goal.service';
+import { Goal } from '../../models/goal.model';
+import { ActivityFeedComponent } from '../../components/activity-feed/activity-feed.component';
 
 interface Segment {
   key: string;
@@ -14,13 +17,16 @@ interface Segment {
   percent: number;
 }
 
+// How many open goals the dashboard previews.
+const GOALS_PREVIEW = 3;
+
 // How many games to show in the per-game progress list before "show all".
 const GAMES_PREVIEW = 6;
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, ActivityFeedComponent],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
@@ -29,6 +35,16 @@ export class HomeComponent {
   loading = signal(false);
   errorMessage = signal('');
   showAllGames = signal(false);
+  goals = signal<Goal[] | null>(null);
+
+  // Overdue first, then the soonest deadline, then the rest.
+  activeGoals = computed(() => (this.goals() ?? [])
+    .filter(g => g.status !== 'COMPLETED')
+    .sort((a, b) => (a.daysLeft ?? Infinity) - (b.daysLeft ?? Infinity))
+    .slice(0, GOALS_PREVIEW));
+
+  completedGoalCount = computed(() =>
+    (this.goals() ?? []).filter(g => g.status === 'COMPLETED').length);
 
   // Fixed order: Played, Playing, Not yet played. Colours are bound to the
   // key in home.scss, so they never shift when a count is zero.
@@ -57,11 +73,20 @@ export class HomeComponent {
   constructor(
     public authService: AuthService,
     private statsService: StatsService,
+    private goalService: GoalService,
   ) {
     // Reload when the user signs in or out without leaving the page.
     effect(() => {
       const signedIn = this.authService.isAuthenticated();
-      untracked(() => signedIn ? this.loadStats() : this.stats.set(null));
+      untracked(() => {
+        if (signedIn) {
+          this.loadStats();
+          this.loadGoals();
+        } else {
+          this.stats.set(null);
+          this.goals.set(null);
+        }
+      });
     });
   }
 
@@ -83,6 +108,16 @@ export class HomeComponent {
           );
         },
       });
+  }
+
+  loadGoals(): void {
+    this.goalService.getGoals().subscribe({
+      next: goals => this.goals.set(goals),
+      error: error => {
+        console.error('Failed to load goals:', error);
+        this.goals.set([]);
+      },
+    });
   }
 
   toggleShowAllGames(): void {

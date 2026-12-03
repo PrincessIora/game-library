@@ -71,6 +71,20 @@ public class CollectionController {
                         request.playStatus()));
     }
 
+    // Body: {"hours": 25} to set your own figure, {"hours": null} to go
+    // back to the genre-based estimate.
+    @PutMapping("/{id}/hours-to-beat")
+    public ResponseEntity<CollectionResponse> setHoursToBeat(
+            Authentication authentication,
+            @PathVariable int id,
+            @RequestBody HoursToBeatRequest request) {
+        return ResponseEntity.ok(
+                collectionService.setHoursToBeat(
+                        authentication.getName(), id, request.hours()));
+    }
+
+    public record HoursToBeatRequest(Integer hours) {}
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> removeGame(
             Authentication authentication,
