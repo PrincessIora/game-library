@@ -19,6 +19,7 @@ import {
 
 import { CollectionService } from '../../services/collection.service';
 import { SteamSyncComponent } from '../../components/steam-sync/steam-sync.component';
+import { SteamUrlPipe } from '../../pipes/steam-url.pipe';
 import {
   ApiError,
   CollectionEntry,
@@ -39,7 +40,7 @@ type LoadResult =
 @Component({
   selector: 'app-collection',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, SteamSyncComponent],
+  imports: [CommonModule, FormsModule, RouterLink, SteamSyncComponent, SteamUrlPipe],
   templateUrl: './collection.component.html',
   styleUrl: './collection.component.scss'
 })

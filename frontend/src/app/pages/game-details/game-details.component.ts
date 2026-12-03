@@ -9,11 +9,12 @@ import { GameDetails } from '../../models/game-details.model';
 import { AuthService } from '../../services/auth.service';
 import { CollectionService } from '../../services/collection.service';
 import { OwnershipStatus, PlayStatus } from '../../models/collection.model';
+import { SteamUrlPipe } from '../../pipes/steam-url.pipe';
 
 @Component({
   selector: 'app-game-details',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, SteamUrlPipe],
   templateUrl: './game-details.component.html',
   styleUrl: './game-details.component.scss',
 })

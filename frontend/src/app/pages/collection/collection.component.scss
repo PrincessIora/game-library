@@ -295,6 +295,42 @@
   cursor: pointer;
 }
 
+.play-button,
+.store-button {
+  display: block;
+  margin: 4px 0 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease;
+}
+
+.play-button {
+  background: linear-gradient(135deg, #b8f28a, #8ee3c8);
+  color: #13261c;
+}
+
+.store-button {
+  border: 1px solid #49365f;
+  background: #2a2140;
+  color: #d9c8ff;
+  font-weight: 600;
+}
+
+.play-button:hover,
+.store-button:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.play-button:hover {
+  color: #13261c;
+}
+
 .remove-button:disabled {
   opacity: 0.55;
   cursor: not-allowed;

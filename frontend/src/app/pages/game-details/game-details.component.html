@@ -36,9 +36,24 @@
           <span class="current-price">{{ details.price }}</span>
         </p>
 
-        <a class="achievements-button" [routerLink]="['/games', appId, 'achievements']">
-          View achievements ✦
-        </a>
+        <div class="launch-actions">
+          <a class="play-button" [href]="appId | steamUrl:'run'"
+            [attr.aria-label]="'Play ' + details.name + ' on Steam'">
+            ▶ Play on Steam
+          </a>
+
+          <a class="achievements-button" [routerLink]="['/games', appId, 'achievements']">
+            View achievements ✦
+          </a>
+
+          <a class="steam-store-link" [href]="appId | steamUrl:'store'">
+            Open in Steam client
+          </a>
+        </div>
+
+        <p class="launch-hint">
+          Needs the Steam app on this computer. If the game isn't installed, Steam will offer to install it.
+        </p>
 
         <div class="collection-actions">
           <ng-container *ngIf="authService.isAuthenticated(); else signInFirst">
