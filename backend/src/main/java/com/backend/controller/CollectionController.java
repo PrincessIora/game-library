@@ -1,68 +1,82 @@
+
 package com.backend.controller;
 
-import com.backend.entity.Collection;
+import com.backend.dto.CollectionFilterOptions;
+import com.backend.dto.CollectionRequest;
+import com.backend.dto.CollectionResponse;
+import com.backend.dto.CollectionSearchRequest;
+import com.backend.dto.CollectionUpdateRequest;
 import com.backend.service.CollectionService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+// Validation and service errors are turned into responses by
+// com.backend.exception.GlobalExceptionHandler.
 @RestController
 @RequestMapping("/collections")
 @CrossOrigin(origins = "*")
 public class CollectionController {
+
     private final CollectionService collectionService;
 
-    public CollectionController (CollectionService collectionService) {
+    public CollectionController(CollectionService collectionService) {
         this.collectionService = collectionService;
     }
 
     @GetMapping
-    public ResponseEntity<List<Collection>> getAllCollections() {
+    public ResponseEntity<List<CollectionResponse>> getMyCollection(
+            Authentication authentication,
+            @Valid @ModelAttribute CollectionSearchRequest filters) {
+
         return ResponseEntity.ok(
-                collectionService.getAllCollections()
-        );
+                collectionService.searchMyCollection(
+                        authentication.getName(), filters));
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<Collection> getCollection
-            (@PathVariable int id) {
-        Collection collection = collectionService.getCollectionById(id);
+    @GetMapping("/filters")
+    public ResponseEntity<CollectionFilterOptions> getFilterOptions(
+            Authentication authentication) {
 
-        if(collection == null) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(collection);
+        return ResponseEntity.ok(
+                collectionService.getFilterOptions(authentication.getName()));
     }
-
 
     @PostMapping
-    public ResponseEntity<Collection> createCollection(@RequestBody Collection collection) {
-        collectionService.addCollection(collection);
-        return ResponseEntity.status(HttpStatus.CREATED).body(collection);
+    public ResponseEntity<CollectionResponse> addGame(
+            Authentication authentication,
+            @Valid @RequestBody CollectionRequest request) {
+
+        CollectionResponse response =
+                collectionService.addGame(authentication.getName(), request);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Collection> updateCollection(
-            @PathVariable int id, @RequestBody Collection collection
-    ){
-        boolean success =
-                collectionService.updateCollection(id,collection);
-        if(!success) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(collectionService.getCollectionById(id));
+    public ResponseEntity<CollectionResponse> updateGame(
+            Authentication authentication,
+            @PathVariable int id,
+            @Valid @RequestBody CollectionUpdateRequest request) {
+
+        return ResponseEntity.ok(
+                collectionService.updateGame(
+                        authentication.getName(),
+                        id,
+                        request.ownershipStatus(),
+                        request.playStatus()));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteCollection(
-            @PathVariable int id
-    ){
-        boolean deleted = collectionService.deleteCollection(id);
-        if(!deleted) {
-            return ResponseEntity.notFound().build();
-        }
+    public ResponseEntity<Void> removeGame(
+            Authentication authentication,
+            @PathVariable int id) {
+
+        collectionService.removeGame(authentication.getName(), id);
         return ResponseEntity.noContent().build();
     }
 }

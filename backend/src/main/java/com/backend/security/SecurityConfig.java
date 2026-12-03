@@ -90,6 +90,11 @@ public class SecurityConfig {
                                 "/auth/register"
                         ).permitAll()
 
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/steam/**"
+                        ).permitAll()
+
                         .anyRequest().authenticated()
                 )
 

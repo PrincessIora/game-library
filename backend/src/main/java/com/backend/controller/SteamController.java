@@ -1,5 +1,6 @@
 package com.backend.controller;
 
+import com.backend.dto.AchievementDto;
 import com.backend.dto.GameDetailsDto;
 import com.backend.dto.SteamGameDto;
 import com.backend.entity.Game;
@@ -10,9 +11,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/steam")
+@CrossOrigin(origins = "*")
 public class SteamController {
 
     private final SteamService steamService;
@@ -80,6 +83,27 @@ public class SteamController {
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(savedGame);
+    }
+
+    @GetMapping("/achievements")
+    public ResponseEntity<List<AchievementDto>> getAchievements(
+            @RequestParam long appId) {
+
+        List<AchievementDto> achievements =
+                steamService.getAchievements(appId);
+
+        // Rarity is optional extra; the list still loads without it.
+        Map<String, Double> percentages;
+        try {
+            percentages = steamService.getGlobalAchievementPercentages(appId);
+        } catch (RuntimeException e) {
+            percentages = Map.of();
+        }
+
+        Map<String, Double> pct = percentages;
+        return ResponseEntity.ok(achievements.stream()
+                .map(a -> a.withGlobalPercent(pct.get(a.apiName())))
+                .toList());
     }
 
 }

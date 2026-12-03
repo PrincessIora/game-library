@@ -1,0 +1,279 @@
+
+<div class="collection-page">
+  <header class="collection-header">
+    <div>
+      <p class="eyebrow">YOUR PERSONAL GAME SPACE ♡</p>
+      <h1>My Collection</h1>
+      <p class="subtitle">
+        Your games, your progress, your little corner of Steam.
+      </p>
+    </div>
+
+    <a routerLink="/games/search" class="browse-button">
+      + Find games
+    </a>
+  </header>
+
+  <app-steam-sync (librarySynced)="onSteamLibrarySynced()" />
+
+  <section class="filter-bar" aria-label="Search and filter your collection">
+    <div class="filter-field search-field">
+      <label for="collection-search">Search titles</label>
+      <input
+        id="collection-search"
+        type="search"
+        placeholder="e.g. Stardew"
+        [attr.maxlength]="searchMaxLength"
+        [ngModel]="search()"
+        (ngModelChange)="onSearchChange($event)"
+        [attr.aria-invalid]="!!searchError()"
+        aria-describedby="collection-search-error"
+      />
+      <small
+        *ngIf="searchError()"
+        id="collection-search-error"
+        class="field-error"
+      >
+        {{ searchError() }}
+      </small>
+    </div>
+
+    <div class="filter-field">
+      <label for="filter-platform">Platform</label>
+      <select
+        id="filter-platform"
+        [ngModel]="platform()"
+        (ngModelChange)="onPlatformChange($event)"
+        [disabled]="filterOptionsError()"
+      >
+        <option value="">All platforms</option>
+        <option *ngFor="let option of platformOptions()" [value]="option">
+          {{ option }}
+        </option>
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="filter-genre">Genre</label>
+      <select
+        id="filter-genre"
+        [ngModel]="genre()"
+        (ngModelChange)="onGenreChange($event)"
+        [disabled]="filterOptionsError()"
+      >
+        <option value="">All genres</option>
+        <option *ngFor="let option of genreOptions()" [value]="option">
+          {{ option }}
+        </option>
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="filter-ownership">Ownership</label>
+      <select
+        id="filter-ownership"
+        [ngModel]="ownershipFilter()"
+        (ngModelChange)="onOwnershipFilterChange($event)"
+      >
+        <option value="">Any ownership</option>
+        <option *ngFor="let status of ownershipOptions" [value]="status">
+          {{ ownershipLabel(status) }}
+        </option>
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="filter-play">Play status</label>
+      <select
+        id="filter-play"
+        [ngModel]="playFilter()"
+        (ngModelChange)="onPlayFilterChange($event)"
+      >
+        <option value="">Any play status</option>
+        <option *ngFor="let status of playOptions" [value]="status">
+          {{ playLabel(status) }}
+        </option>
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="sort-order">Sort by</label>
+      <select
+        id="sort-order"
+        [ngModel]="sortField() + ':' + sortDirection()"
+        (ngModelChange)="onSortChange($event)"
+      >
+        <option value="title:asc">Title (A–Z)</option>
+        <option value="title:desc">Title (Z–A)</option>
+        <option value="releaseDate:desc">Release date (newest)</option>
+        <option value="releaseDate:asc">Release date (oldest)</option>
+      </select>
+    </div>
+
+    <div class="filter-actions">
+      <button
+        type="button"
+        class="clear-button"
+        [disabled]="!hasActiveFilters()"
+        (click)="clearFilters()"
+      >
+        Clear filters
+      </button>
+    </div>
+
+    <p *ngIf="filterOptionsError()" class="filter-note">
+      Platform and genre filters are unavailable right now.
+      <button type="button" class="link-button" (click)="loadFilterOptions()">
+        Retry
+      </button>
+    </p>
+  </section>
+
+  <div *ngIf="actionError()" class="action-error" role="alert">
+    {{ actionError() }}
+    <button type="button" class="link-button" (click)="actionError.set('')">
+      Dismiss
+    </button>
+  </div>
+
+  <!-- First load: nothing to show yet -->
+  <div
+    *ngIf="loading() && !hasLoaded()"
+    class="message-panel"
+    role="status"
+    aria-live="polite"
+  >
+    <span class="spinner" aria-hidden="true"></span>
+    Loading your collection...
+  </div>
+
+  <div
+    *ngIf="!loading() && errorMessage()"
+    class="message-panel error"
+    role="alert"
+  >
+    {{ errorMessage() }}
+    <button type="button" (click)="loadCollection()">Try again</button>
+  </div>
+
+  <ng-container *ngIf="hasLoaded() && !errorMessage()">
+    <p class="result-summary" aria-live="polite">
+      <span *ngIf="loading()" class="spinner small" aria-hidden="true"></span>
+      {{
+        loading()
+          ? 'Updating results...'
+          : entries().length + (entries().length === 1 ? ' game' : ' games')
+            + (hasActiveFilters() ? ' match your filters' : ' in your collection')
+      }}
+    </p>
+
+    <section
+      *ngIf="!loading() && entries().length === 0 && !hasActiveFilters()"
+      class="empty-state"
+    >
+      <div class="empty-icon">🎮</div>
+      <h2>Your collection is waiting!</h2>
+      <p>Find a game you love and add it to your collection.</p>
+      <a routerLink="/games/search" class="browse-button">
+        Explore games ✨
+      </a>
+    </section>
+
+    <section
+      *ngIf="!loading() && entries().length === 0 && hasActiveFilters()"
+      class="empty-state"
+    >
+      <div class="empty-icon">🔍</div>
+      <h2>No games match those filters</h2>
+      <p>Try a different search or loosen a filter or two.</p>
+      <button type="button" class="browse-button" (click)="clearFilters()">
+        Clear filters
+      </button>
+    </section>
+
+    <section
+      *ngIf="entries().length > 0"
+      class="collection-grid"
+      [class.refreshing]="loading()"
+      [attr.aria-busy]="loading()"
+    >
+      <article
+        class="collection-card"
+        *ngFor="let entry of entries(); trackBy: trackById"
+      >
+        <a
+          class="game-link"
+          [routerLink]="['/games', entry.steamAppId]"
+        >
+          <img
+            class="game-artwork"
+            [src]="entry.artworkUrl"
+            [alt]="entry.gameName + ' artwork'"
+            loading="lazy"
+          />
+        </a>
+
+        <div class="card-content">
+          <a
+            class="game-title"
+            [routerLink]="['/games', entry.steamAppId]"
+          >
+            {{ entry.gameName }}
+          </a>
+
+          <p class="game-meta">{{ formatReleaseDate(entry.releaseDate) }}</p>
+
+          <div class="tag-list" *ngIf="entry.genres.length || entry.platforms.length">
+            <span class="tag" *ngFor="let name of entry.genres">{{ name }}</span>
+            <span class="tag platform" *ngFor="let name of entry.platforms">{{ name }}</span>
+          </div>
+
+          <label [for]="'ownership-' + entry.id">Ownership</label>
+          <select
+            #ownershipSelect
+            [id]="'ownership-' + entry.id"
+            [value]="entry.ownershipStatus"
+            [disabled]="updatingId() === entry.id"
+            (change)="changeOwnership(entry, ownershipSelect)"
+          >
+            <option
+              *ngFor="let status of ownershipOptions"
+              [value]="status"
+            >
+              {{ ownershipLabel(status) }}
+            </option>
+          </select>
+
+          <label [for]="'play-' + entry.id">Play status</label>
+          <select
+            #playSelect
+            [id]="'play-' + entry.id"
+            [value]="entry.playStatus"
+            [disabled]="updatingId() === entry.id"
+            (change)="changePlayStatus(entry, playSelect)"
+          >
+            <option
+              *ngFor="let status of playOptions"
+              [value]="status"
+            >
+              {{ playLabel(status) }}
+            </option>
+          </select>
+
+          <small *ngIf="updatingId() === entry.id" class="saving-note">
+            Saving...
+          </small>
+
+          <button
+            type="button"
+            class="remove-button"
+            [disabled]="removingId() !== null"
+            (click)="removeGame(entry)"
+          >
+            {{ removingId() === entry.id ? 'Removing...' : 'Remove game' }}
+          </button>
+        </div>
+      </article>
+    </section>
+  </ng-container>
+</div>

@@ -12,4 +12,6 @@ public interface  UserRepository extends JpaRepository<User, Integer> {
 
     List<User> findByUsernameContainingIgnoreCase(String title);
 
+    List<User> findBySteamIdIn(java.util.Collection<String> steamIds);
+
 }

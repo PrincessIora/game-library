@@ -1,0 +1,153 @@
+<div class="page">
+  <a class="back-link" [routerLink]="['/games', appId]">← Back to game details</a>
+
+  <p class="eyebrow">✧ EVERY MILESTONE COUNTS</p>
+  <h1>Achievement <span>garden</span> 🏆</h1>
+  <p class="muted" *ngIf="gameTitle()">{{ gameTitle() }}</p>
+
+  <p *ngIf="loading()" class="muted state">Loading achievements…</p>
+
+  <div *ngIf="errorMessage()" class="card state error">
+    <p>{{ errorMessage() }}</p>
+    <button type="button" *ngIf="appId" (click)="loadAchievements()">Try again</button>
+  </div>
+
+  <ng-container *ngIf="!loading() && !errorMessage()">
+    <div *ngIf="achievements().length === 0" class="card state">
+      <p>This game doesn't have any Steam achievements.</p>
+    </div>
+
+    <ng-container *ngIf="achievements().length > 0">
+      <section class="progress-card card" *ngIf="authService.isAuthenticated(); else signInPrompt">
+        <div class="progress-top">
+          <div>
+            <p class="eyebrow">YOUR PROGRESS</p>
+            <h2>{{ completedCount() }} / {{ achievements().length }} completed</h2>
+          </div>
+          <div class="percentage">{{ completionPercent() }}%</div>
+        </div>
+
+        <div class="progress-track" role="progressbar" aria-label="Achievement completion"
+          [attr.aria-valuenow]="completionPercent()" aria-valuemin="0" aria-valuemax="100">
+          <div class="progress-fill" [style.width.%]="completionPercent()"></div>
+        </div>
+
+        <p *ngIf="progressError()" class="progress-error">{{ progressError() }}</p>
+
+        <!-- Steam unlock import -->
+        <div class="steam-line small" *ngIf="steamLinked()" role="status">
+          <ng-container *ngIf="steamImporting(); else steamResult">
+            <span class="muted">Checking Steam for your unlocks…</span>
+          </ng-container>
+          <ng-template #steamResult>
+            <ng-container *ngIf="steamImport() as imp">
+              <span *ngIf="imp.available">
+                Steam: <strong>{{ imp.unlockedOnSteam }}</strong> of {{ imp.totalAchievements }} unlocked<ng-container
+                  *ngIf="imp.imported > 0">, <strong class="imported">{{ imp.imported }} newly imported</strong></ng-container>.
+              </span>
+              <span *ngIf="!imp.available" class="notice">
+                Steam didn't share your achievements for this game. Either your Steam account doesn't own it,
+                or your Steam "Game details" privacy setting isn't Public.
+              </span>
+            </ng-container>
+            <span *ngIf="steamImportError()" class="progress-error">{{ steamImportError() }}</span>
+            <button type="button" class="link-button" (click)="importFromSteam()">Check Steam again</button>
+          </ng-template>
+        </div>
+      </section>
+
+      <ng-template #signInPrompt>
+        <section class="progress-card card">
+          <p class="muted small">
+            <a routerLink="/login">Sign in</a> to mark achievements as complete and track your progress.
+          </p>
+        </section>
+      </ng-template>
+
+      <section class="summary card">
+        <div>
+          <p class="eyebrow">AVAILABLE</p>
+          <h2>{{ achievements().length }} achievements</h2>
+          <p class="muted small" *ngIf="hiddenCount() > 0">
+            {{ hiddenCount() }} hidden {{ hiddenCount() === 1 ? 'achievement' : 'achievements' }}
+          </p>
+        </div>
+
+        <div class="controls">
+          <input type="search" placeholder="Search achievements…" aria-label="Search achievements"
+            [value]="search()" (input)="onSearch($event)" />
+          <select *ngIf="hasRarity()" aria-label="Sort achievements" [value]="sort()" (change)="onSortChange($event)">
+            <option value="default">Default order</option>
+            <option value="rarest">Rarest first</option>
+            <option value="common">Most common first</option>
+          </select>
+          <button type="button" class="toggle" *ngIf="hiddenCount() > 0"
+            [class.active]="showHidden()" (click)="toggleShowHidden()">
+            {{ showHidden() ? 'Hide spoilers' : 'Show all hidden' }}
+          </button>
+        </div>
+      </section>
+
+      <p *ngIf="filteredAchievements().length === 0" class="muted state">
+        No achievements match "{{ search() }}".
+      </p>
+
+      <div class="achievement-list">
+        <article class="achievement card" *ngFor="let achievement of filteredAchievements(); trackBy: trackByApiName"
+          [class.completed]="isCompleted(achievement)">
+          <ng-container *ngIf="!isMasked(achievement); else masked">
+            <!-- Steam's gray icon reads as "locked" for signed-in users. -->
+            <img class="achievement-icon"
+              [src]="authService.isAuthenticated() && !isCompleted(achievement) && achievement.iconGrayUrl
+                ? achievement.iconGrayUrl : achievement.iconUrl"
+              alt="" loading="lazy" />
+            <div class="achievement-info">
+              <h3>
+                {{ achievement.name }}
+                <span class="pill" *ngIf="achievement.hidden">Hidden</span>
+                <span class="pill rare" *ngIf="isRare(achievement)">Rare</span>
+              </h3>
+              <p class="muted">{{ achievement.description || 'No description provided.' }}</p>
+              <p class="rarity small" *ngIf="achievement.globalPercent != null">
+                {{ achievement.globalPercent | number:'1.0-1' }}% of players have this
+              </p>
+              <p class="completed-date" *ngIf="isCompleted(achievement) && completedAt(achievement) as date">
+                Completed {{ date | date:'mediumDate' }}<span *ngIf="isFromSteam(achievement)" class="from-steam"> · from Steam</span>
+              </p>
+            </div>
+            <button type="button" class="complete-toggle" *ngIf="authService.isAuthenticated()"
+              [class.done]="isCompleted(achievement)"
+              [disabled]="isSaving(achievement)"
+              [attr.aria-pressed]="isCompleted(achievement)"
+              (click)="toggleCompleted(achievement)">
+              {{ isSaving(achievement) ? 'Saving…' : isCompleted(achievement) ? 'Completed ✓' : 'Mark complete' }}
+            </button>
+          </ng-container>
+
+          <ng-template #masked>
+            <div class="achievement-icon placeholder">?</div>
+            <div class="achievement-info">
+              <h3>Hidden achievement</h3>
+              <p class="muted">Details are hidden to avoid spoilers.</p>
+            </div>
+            <button type="button" class="reveal" (click)="reveal(achievement)">Reveal</button>
+          </ng-template>
+        </article>
+      </div>
+
+      <!-- The user's Steam stats for this game -->
+      <details class="card steam-stats" *ngIf="steamStats()?.available && steamStats()!.stats.length">
+        <summary>
+          <h2>Your Steam stats</h2>
+          <span class="muted small">{{ steamStats()!.stats.length }} tracked by this game</span>
+        </summary>
+        <dl>
+          <div *ngFor="let stat of steamStats()!.stats">
+            <dt>{{ stat.displayName }}</dt>
+            <dd>{{ stat.value | number:'1.0-2' }}</dd>
+          </div>
+        </dl>
+      </details>
+    </ng-container>
+  </ng-container>
+</div>

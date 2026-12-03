@@ -1,0 +1,201 @@
+<div class="page">
+  <!-- Signed out: a short welcome instead of stats. -->
+  <ng-container *ngIf="!authService.isAuthenticated()">
+    <p class="eyebrow">✿ YOUR GAMING SPACE</p>
+    <h1>Welcome to your little <span>game garden</span> ♡</h1>
+    <section class="hero card">
+      <div>
+        <h2>See your gaming at a glance.</h2>
+        <p class="muted">
+          Sign in to track your collection, what you're playing, and every achievement you earn.
+        </p>
+        <div class="hero-actions">
+          <a class="button" routerLink="/login">Sign in</a>
+          <a class="text-link" routerLink="/games/search">Or explore games →</a>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">🌙 🎮 ✨</div>
+    </section>
+  </ng-container>
+
+  <ng-container *ngIf="authService.isAuthenticated()">
+    <p class="eyebrow">✿ YOUR DASHBOARD</p>
+    <h1>Welcome back, <span>{{ authService.currentUser()?.username }}</span> ♡</h1>
+
+    <p *ngIf="loading() && !stats()" class="muted state">Gathering your stats…</p>
+
+    <div *ngIf="errorMessage()" class="card state error">
+      <p>{{ errorMessage() }}</p>
+      <button type="button" class="ghost-button" (click)="loadStats()">Try again</button>
+    </div>
+
+    <ng-container *ngIf="stats() as s">
+      <!-- Empty collection -->
+      <section *ngIf="s.collection.total === 0 && s.achievements.total === 0" class="hero card">
+        <div>
+          <h2>Your garden is ready to grow.</h2>
+          <p class="muted">Add a game to your collection and your stats will show up here.</p>
+          <a class="button" routerLink="/games/search">Find a game →</a>
+        </div>
+        <div class="hero-art" aria-hidden="true">🌱</div>
+      </section>
+
+      <ng-container *ngIf="s.collection.total > 0 || s.achievements.total > 0">
+        <p *ngIf="s.pendingGames > 0" class="pending-note muted small" role="status">
+          Still importing genres and achievements from Steam for {{ s.pendingGames }}
+          {{ s.pendingGames === 1 ? 'game' : 'games' }}, so some totals will grow.
+          <button type="button" class="link-button" (click)="loadStats()">Refresh</button>
+        </p>
+
+        <!-- Headline numbers -->
+        <section class="tiles" aria-label="Summary">
+          <a class="card tile" routerLink="/collection">
+            <span class="tile-label">Games in collection</span>
+            <span class="tile-value">{{ s.collection.total }}</span>
+            <span class="tile-sub">{{ s.collection.playing }} playing now</span>
+          </a>
+          <div class="card tile">
+            <span class="tile-label">Achievements completed</span>
+            <span class="tile-value">{{ s.achievements.completed }}<small> / {{ s.achievements.total }}</small></span>
+            <span class="tile-sub">{{ s.achievements.completedLast30Days }} in the last 30 days</span>
+          </div>
+          <div class="card tile">
+            <span class="tile-label">Overall completion</span>
+            <span class="tile-value">{{ s.achievements.completionPercent | number:'1.0-1' }}<small>%</small></span>
+            <div class="meter" role="progressbar" aria-label="Overall achievement completion"
+              [attr.aria-valuenow]="s.achievements.completionPercent" aria-valuemin="0" aria-valuemax="100">
+              <div class="meter-fill" [style.width.%]="s.achievements.completionPercent"></div>
+            </div>
+          </div>
+          <div class="card tile">
+            <span class="tile-label">Perfect games</span>
+            <span class="tile-value">{{ s.achievements.perfectGames }}</span>
+            <span class="tile-sub">of {{ s.achievements.gamesWithAchievements }} with achievements</span>
+          </div>
+        </section>
+
+        <div class="grid-2">
+          <!-- Play status: part-to-whole of the collection -->
+          <section class="card panel">
+            <h2>Play status</h2>
+            <p class="muted small">{{ s.collection.total }} games in your collection</p>
+
+            <ng-container *ngIf="s.collection.total > 0; else noCollection">
+              <div class="stack" role="img"
+                [attr.aria-label]="'Played ' + s.collection.played + ', playing ' + s.collection.playing + ', not yet played ' + s.collection.notYetPlayed">
+                <ng-container *ngFor="let seg of playSegments()">
+                  <div *ngIf="seg.count > 0" class="stack-seg" [ngClass]="'seg-' + seg.key"
+                    [style.flex-grow]="seg.count" [title]="seg.label + ': ' + seg.count + ' (' + seg.percent + '%)'"></div>
+                </ng-container>
+              </div>
+
+              <ul class="legend">
+                <li *ngFor="let seg of playSegments()">
+                  <span class="swatch" [ngClass]="'seg-' + seg.key" aria-hidden="true"></span>
+                  <span class="legend-label">{{ seg.label }}</span>
+                  <span class="legend-value">{{ seg.count }}</span>
+                  <span class="legend-pct">{{ seg.percent | number:'1.0-1' }}%</span>
+                </li>
+              </ul>
+            </ng-container>
+
+            <h3 class="sub-heading">Ownership</h3>
+            <dl class="ownership">
+              <div><dt>Owned</dt><dd>{{ s.collection.owned }}</dd></div>
+              <div><dt>Wishlist</dt><dd>{{ s.collection.wanted }}</dd></div>
+              <div><dt>Borrowed</dt><dd>{{ s.collection.borrowed }}</dd></div>
+            </dl>
+          </section>
+
+          <!-- Achievement summary -->
+          <section class="card panel">
+            <h2>Achievements</h2>
+            <p class="muted small">Across your collection and any game you've earned one in</p>
+
+            <dl class="ach-stats">
+              <div><dt>Completed</dt><dd>{{ s.achievements.completed }}</dd></div>
+              <div><dt>Remaining</dt><dd>{{ s.achievements.total - s.achievements.completed }}</dd></div>
+              <div><dt>Games started</dt><dd>{{ s.achievements.gamesStarted }}</dd></div>
+              <div><dt>Perfect games</dt><dd>{{ s.achievements.perfectGames }}</dd></div>
+            </dl>
+
+            <ng-container *ngIf="s.rarestAchievements.length">
+              <h3 class="sub-heading">Rarest you've earned</h3>
+              <ul class="recent">
+                <li *ngFor="let a of s.rarestAchievements">
+                  <img [src]="a.iconUrl" alt="" loading="lazy" />
+                  <div class="recent-info">
+                    <a [routerLink]="['/games', a.steamAppId, 'achievements']">{{ a.name }}</a>
+                    <span class="muted small">{{ a.gameTitle }}</span>
+                  </div>
+                  <span class="rarity small">{{ a.globalPercent | number:'1.0-1' }}% of players</span>
+                </li>
+              </ul>
+            </ng-container>
+
+            <h3 class="sub-heading">Recently completed</h3>
+            <ul class="recent" *ngIf="s.recentAchievements.length; else noRecent">
+              <li *ngFor="let a of s.recentAchievements">
+                <img [src]="a.iconUrl" alt="" loading="lazy" />
+                <div class="recent-info">
+                  <a [routerLink]="['/games', a.steamAppId, 'achievements']">{{ a.name }}</a>
+                  <span class="muted small">{{ a.gameTitle }}</span>
+                </div>
+                <time class="muted small" [attr.datetime]="a.completedAt">{{ a.completedAt | date:'MMM d' }}</time>
+              </li>
+            </ul>
+            <ng-template #noRecent>
+              <p class="muted small">Mark an achievement complete on any game's achievements page and it'll show up here.</p>
+            </ng-template>
+          </section>
+        </div>
+
+        <!-- Completion per game -->
+        <section class="card panel" *ngIf="s.games.length">
+          <div class="panel-head">
+            <div>
+              <h2>Completion by game</h2>
+              <p class="muted small">Highest completion first</p>
+            </div>
+          </div>
+
+          <ul class="bars">
+            <li *ngFor="let g of visibleGames()">
+              <a class="bar-label" [routerLink]="['/games', g.steamAppId, 'achievements']">{{ g.title }}</a>
+              <div class="bar-track" [title]="g.completedAchievements + ' of ' + g.totalAchievements + ' achievements'">
+                <div class="bar-fill" [style.width.%]="g.completionPercent"></div>
+              </div>
+              <span class="bar-value">
+                {{ g.completionPercent | number:'1.0-0' }}%
+                <span class="muted">· {{ g.completedAchievements }}/{{ g.totalAchievements }}</span>
+              </span>
+            </li>
+          </ul>
+
+          <button type="button" class="ghost-button" *ngIf="hiddenGameCount() > 0" (click)="toggleShowAllGames()">
+            {{ showAllGames() ? 'Show fewer' : 'Show ' + hiddenGameCount() + ' more' }}
+          </button>
+        </section>
+
+        <!-- Genres -->
+        <section class="card panel" *ngIf="s.topGenres.length">
+          <h2>Top genres</h2>
+          <p class="muted small">Number of games in your collection per genre</p>
+          <ul class="bars">
+            <li *ngFor="let g of s.topGenres">
+              <span class="bar-label">{{ g.name }}</span>
+              <div class="bar-track" [title]="g.name + ': ' + g.count + (g.count === 1 ? ' game' : ' games')">
+                <div class="bar-fill" [style.width.%]="g.count / maxGenreCount() * 100"></div>
+              </div>
+              <span class="bar-value">{{ g.count }}</span>
+            </li>
+          </ul>
+        </section>
+      </ng-container>
+    </ng-container>
+  </ng-container>
+</div>
+
+<ng-template #noCollection>
+  <p class="muted small">No games in your collection yet.</p>
+</ng-template>

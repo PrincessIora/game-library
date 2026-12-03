@@ -1,0 +1,101 @@
+
+<div class="auth-page">
+  <section class="auth-card">
+    <div class="auth-icon">🎮</div>
+
+    <p class="eyebrow">YOUR LITTLE GAME CORNER</p>
+
+    <h1>
+      {{ isRegister ? 'Create your account' : 'Welcome back' }}
+    </h1>
+
+    <p class="subtitle">
+      {{
+        isRegister
+          ? 'Join the collection and track your gaming journey.'
+          : 'Sign in to manage your collection and achievements.'
+      }}
+    </p>
+
+    <form (ngSubmit)="submit()" #authForm="ngForm">
+      <label for="username">Username</label>
+      <input
+        id="username"
+        name="username"
+        type="text"
+        [(ngModel)]="username"
+        required
+        autocomplete="username"
+        placeholder="Your username"
+      />
+
+      <label for="password">Password</label>
+      <input
+        id="password"
+        name="password"
+        type="password"
+        [(ngModel)]="password"
+        required
+        [minlength]="isRegister ? 6 : 1"
+        [autocomplete]="isRegister ? 'new-password' : 'current-password'"
+        placeholder="Your password"
+      />
+
+      <ng-container *ngIf="isRegister">
+        <label for="confirmPassword">Confirm password</label>
+        <input
+          id="confirmPassword"
+          name="confirmPassword"
+          type="password"
+          [(ngModel)]="confirmPassword"
+          required
+          autocomplete="new-password"
+          placeholder="Enter your password again"
+        />
+      </ng-container>
+
+      <div *ngIf="errorMessage" class="message error">
+        {{ errorMessage }}
+      </div>
+
+      <div *ngIf="successMessage" class="message success">
+        {{ successMessage }}
+      </div>
+
+      <button
+        type="submit"
+        [disabled]="loading || !authForm.valid"
+      >
+        {{
+          loading
+            ? 'One moment...'
+            : isRegister
+              ? 'Create account ✨'
+              : 'Sign in ♡'
+        }}
+      </button>
+    </form>
+
+    <p class="switch-mode">
+      {{
+        isRegister
+          ? 'Already have an account?'
+          : 'New to the game corner?'
+      }}
+
+      <a
+        *ngIf="!isRegister"
+        [routerLink]="['/register']"
+      >
+        Create an account
+      </a>
+
+      <a
+        *ngIf="isRegister"
+        [routerLink]="['/login']"
+      >
+        Sign in
+      </a>
+    </p>
+  </section>
+</div>

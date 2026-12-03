@@ -18,6 +18,10 @@ public class User {
     @Column(nullable = false)
     private String password;
 
+    // Linked Steam account (64-bit Steam ID as a string); null = not linked.
+    @Column(name = "steam_id", length = 20)
+    private String steamId;
+
     protected User() {
 
     }
@@ -47,5 +51,13 @@ public class User {
 
     public void setId(int id) {
         this.id = id;
+    }
+
+    public String getSteamId() {
+        return steamId;
+    }
+
+    public void setSteamId(String steamId) {
+        this.steamId = steamId;
     }
 }

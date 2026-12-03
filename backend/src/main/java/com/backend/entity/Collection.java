@@ -1,62 +1,72 @@
+
 package com.backend.entity;
 
-import com.backend.entity.enums.*;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import com.backend.entity.enums.OwnershipStatus;
+import com.backend.entity.enums.PlayStatus;
 import jakarta.persistence.*;
 
-import java.util.List;
-
 @Entity
-@Table(name = "collections")
+@Table(
+        name = "collections",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_collection_user_game",
+                columnNames = {"user_id", "game_id"}
+        )
+)
 public class Collection {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int id;
 
-    private int userId;
-    private List<Integer> gameId;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "game_id", nullable = false)
+    private Game game;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "ownership_status", nullable = false)
     private OwnershipStatus ownershipStatus = OwnershipStatus.WANTED;
-    private PlayStatus playStatus =  PlayStatus.NOT_YET_PLAYED;
 
-    public Collection() {
+    @Enumerated(EnumType.STRING)
+    @Column(name = "play_status", nullable = false)
+    private PlayStatus playStatus = PlayStatus.NOT_YET_PLAYED;
 
+    public Collection() {}
+
+    public Collection(User user, Game game) {
+        this.user = user;
+        this.game = game;
     }
 
-    public Collection(int userId, int gameId) {
-
-    }
     public int getId() {
         return id;
     }
 
-    public void setId(int id) {
-        this.id = id;
+    public User getUser() {
+        return user;
     }
 
-    public int getUserId() {
-        return userId;
+    public void setUser(User user) {
+        this.user = user;
     }
 
-    public void setUserId(int userId) {
-        this.userId = userId;
+    public Game getGame() {
+        return game;
     }
 
-    public List<Integer> getGameIds() {
-        return gameId;
-    }
-
-    public void setGameIds(List<Integer> gameId) {
-        this.gameId = gameId;
+    public void setGame(Game game) {
+        this.game = game;
     }
 
     public OwnershipStatus getOwnershipStatus() {
         return ownershipStatus;
     }
 
-    public void setOwnership_status(OwnershipStatus ownershipStatus) {
+    public void setOwnershipStatus(OwnershipStatus ownershipStatus) {
         this.ownershipStatus = ownershipStatus;
     }
 

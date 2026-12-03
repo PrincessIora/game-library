@@ -1,13 +1,17 @@
 package com.backend.controller;
 
-import com.backend.entity.UserAchievement;
+import com.backend.dto.UserAchievementRequest;
+import com.backend.dto.UserAchievementResponse;
 import com.backend.service.UserAchievementService;
-import org.springframework.http.HttpStatus;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+// Progress for the signed-in user only. Errors are turned into
+// responses by com.backend.exception.GlobalExceptionHandler.
 @RestController
 @RequestMapping("/userAchievements")
 @CrossOrigin(origins = "*")
@@ -19,58 +23,26 @@ public class UserAchievementController {
         this.userAchievementService = userAchievementService;
     }
 
-    @GetMapping
-    public ResponseEntity<List<UserAchievement>> getAllUserAchievements() {
+    @GetMapping("/games/{appId}")
+    public ResponseEntity<List<UserAchievementResponse>> getMyProgress(
+            Authentication authentication,
+            @PathVariable long appId) {
+
         return ResponseEntity.ok(
-                userAchievementService.getAllUserAchievements()
-        );
+                userAchievementService.getMyProgress(authentication.getName(), appId));
     }
 
-    @GetMapping("/{id}")
+    @PutMapping("/games/{appId}")
+    public ResponseEntity<UserAchievementResponse> setCompleted(
+            Authentication authentication,
+            @PathVariable long appId,
+            @Valid @RequestBody UserAchievementRequest request) {
 
-
-    public ResponseEntity<UserAchievement> getUserAchievement(
-            @PathVariable int id) {
-        UserAchievement userAchievement = userAchievementService.getUserAchievementById(id);
-
-        if (userAchievement == null) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(userAchievement);
+        return ResponseEntity.ok(
+                userAchievementService.setCompleted(
+                        authentication.getName(),
+                        appId,
+                        request.apiName(),
+                        request.completed()));
     }
-
-    @PostMapping
-    public ResponseEntity<UserAchievement> createUserAchievement(
-            @RequestBody UserAchievement userAchievement
-    ) {
-        userAchievementService.addUserAchievement(userAchievement);
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(userAchievement);
-    }
-
-    @PutMapping("/{id}")
-    public ResponseEntity<UserAchievement> updateUserAchievement(
-            @PathVariable int id, @RequestBody UserAchievement userAchievement
-    ) {
-        boolean success = userAchievementService.updateUserAchievement(id, userAchievement);
-
-        if (!success) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(userAchievementService.getUserAchievementById(id));
-    }
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<UserAchievement> deleteUserAchievement(
-            @PathVariable int id
-    ) {
-        boolean deleted = userAchievementService.deleteUserAchievement(id);
-
-        if (!deleted) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(userAchievementService.getUserAchievementById(id));
-    }
-
-
 }

@@ -68,4 +68,23 @@ public class AchievementController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/import")
+    public ResponseEntity<?> importAchievements(
+            @RequestParam long appId) {
+
+        if (appId <= 0) {
+            return ResponseEntity.badRequest()
+                    .body("A valid Steam App ID is required");
+        }
+
+        try {
+            List<Achievement> achievements =
+                    achievementService.importSteamAchievements(appId);
+
+            return ResponseEntity.ok(achievements);
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
 }

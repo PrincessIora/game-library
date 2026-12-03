@@ -1,0 +1,86 @@
+<section class="steam card" aria-labelledby="steam-heading">
+  <p *ngIf="loadingAccount()" class="muted small">Checking your Steam connection…</p>
+
+  <!-- Not connected -->
+  <ng-container *ngIf="!loadingAccount() && !account()">
+    <div class="steam-intro">
+      <h2 id="steam-heading">Bring in your Steam library</h2>
+      <p class="muted small">
+        Connect your Steam account to add every game you own to your collection.
+        Your Steam profile and game details need to be public.
+      </p>
+    </div>
+
+    <form class="link-form" (submit)="$event.preventDefault(); link(profileInput)">
+      <div class="field">
+        <label for="steam-profile">Steam profile link or Steam ID</label>
+        <input #profileInput id="steam-profile" type="text" autocomplete="off" maxlength="200"
+          placeholder="steamcommunity.com/id/yourname" />
+      </div>
+      <button type="submit" class="button" [disabled]="linking()">
+        {{ linking() ? 'Connecting…' : 'Connect Steam' }}
+      </button>
+    </form>
+  </ng-container>
+
+  <!-- Connected -->
+  <ng-container *ngIf="account() as acct">
+    <div class="account">
+      <img *ngIf="acct.avatarUrl" class="avatar" [src]="acct.avatarUrl" alt="" />
+      <div class="account-info">
+        <h2 id="steam-heading">{{ acct.personaName || 'Steam account' }}</h2>
+        <a class="small" [href]="acct.profileUrl" target="_blank" rel="noopener">View Steam profile ↗</a>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="button" [disabled]="syncing()" (click)="sync()">
+          {{ syncing() ? 'Syncing…' : 'Sync Steam library' }}
+        </button>
+        <ng-container *ngIf="!confirmingUnlink(); else confirmUnlink">
+          <button type="button" class="button secondary" (click)="confirmingUnlink.set(true)">Disconnect</button>
+        </ng-container>
+        <ng-template #confirmUnlink>
+          <span class="small muted">Disconnect? Your games stay in your collection.</span>
+          <button type="button" class="button secondary" (click)="unlink()">Yes, disconnect</button>
+          <button type="button" class="link-button" (click)="confirmingUnlink.set(false)">Cancel</button>
+        </ng-template>
+      </div>
+    </div>
+
+    <p *ngIf="!acct.publicProfile" class="notice small">
+      This Steam profile isn't public, so syncing may not find any games. In Steam, set your
+      profile and "Game details" to Public under Privacy Settings.
+    </p>
+
+    <p *ngIf="result() as r" class="result small" role="status">
+      Found {{ r.ownedOnSteam }} {{ r.ownedOnSteam === 1 ? 'game' : 'games' }} on Steam:
+      <strong>{{ r.added }} added</strong>,
+      {{ r.updated }} updated,
+      {{ r.unchanged }} already up to date.
+    </p>
+
+    <p *ngIf="pendingDetails() > 0" class="pending small" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      Fetching genres and achievements for {{ pendingDetails() }}
+      {{ pendingDetails() === 1 ? 'game' : 'games' }}. You can keep using the site while this runs.
+    </p>
+
+    <p *ngIf="pendingImports() > 0 && !achievementsPrivate()" class="pending small" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      Importing your Steam achievements for {{ pendingImports() }}
+      {{ pendingImports() === 1 ? 'played game' : 'played games' }}.
+    </p>
+
+    <p *ngIf="achievementsPrivate()" class="notice small">
+      Steam won't share your achievements, so they weren't imported. In Steam, open Profile → Edit Profile →
+      Privacy Settings and set "Game details" to Public, then sync again.
+    </p>
+
+    <p *ngIf="detailsFailed() > 0" class="notice small">
+      Steam didn't return details for {{ detailsFailed() }}
+      {{ detailsFailed() === 1 ? 'game' : 'games' }}. They'll be retried next time you sync.
+    </p>
+  </ng-container>
+
+  <p *ngIf="errorMessage()" class="error-message small" role="alert">{{ errorMessage() }}</p>
+</section>

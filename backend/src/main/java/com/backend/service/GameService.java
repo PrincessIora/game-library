@@ -10,6 +10,7 @@ import com.backend.repository.GenreRepository;
 import com.backend.repository.PlatformRepository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 
@@ -109,8 +110,33 @@ public class GameService {
         }
 
         Game game = new Game();
-
         game.setExternalGameId(appId);
+        copyDetails(game, details);
+
+        return repo.save(game);
+    }
+
+
+    // Fills in store details for a game that so far only has the basics
+    // from a Steam library sync. null details (delisted / no store page)
+    // still marks the game as synced so it isn't retried forever.
+    @Transactional
+    public void applySteamDetails(int gameId, GameDetailsDto details) {
+        Game game = repo.findById(gameId).orElse(null);
+        if (game == null) {
+            return;
+        }
+
+        if (details == null) {
+            game.setDetailsSyncedAt(LocalDateTime.now());
+        } else {
+            copyDetails(game, details);
+        }
+
+        repo.save(game);
+    }
+
+    private void copyDetails(Game game, GameDetailsDto details) {
         game.setTitle(details.name());
         game.setDescription(details.description());
         game.setCoverUrl(details.headerArtworkUrl());
@@ -125,12 +151,11 @@ public class GameService {
         game.setPublisher(details.publisher());
 
         // Resolve names to actual Genre and Platform entities.
-        game.setGenres(resolveGenres(details.genres()));
-        game.setPlatforms(resolvePlatforms(details.platforms()));
+        game.setGenres(new ArrayList<>(resolveGenres(details.genres())));
+        game.setPlatforms(new ArrayList<>(resolvePlatforms(details.platforms())));
 
-        return repo.save(game);
+        game.setDetailsSyncedAt(LocalDateTime.now());
     }
-
 
     private List<Genre> resolveGenres(String genreNames) {
         if (genreNames == null || genreNames.isBlank()) {

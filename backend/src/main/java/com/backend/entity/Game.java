@@ -2,6 +2,7 @@ package com.backend.entity;
 
 import jakarta.persistence.*;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -14,6 +15,8 @@ public class Game {
 
     private long externalGameId;
     private String title;
+    // Steam store descriptions often exceed VARCHAR(255).
+    @Column(columnDefinition = "TEXT")
     private String description;
     private String coverUrl;
     private String releaseDate;
@@ -35,6 +38,16 @@ public class Game {
             inverseJoinColumns = @JoinColumn(name = "platform_id")
     )
     private List<Platform> platforms = new ArrayList<>();
+
+    // When the achievement list was last imported from Steam; null = never.
+    // Lets games with zero achievements be told apart from un-imported ones.
+    @Column(name = "achievements_synced_at")
+    private LocalDateTime achievementsSyncedAt;
+
+    // When genres/platforms/release date etc. were last filled from the Steam
+    // store; null = only the basics from a library sync so far.
+    @Column(name = "details_synced_at")
+    private LocalDateTime detailsSyncedAt;
 
     public Game(String title, String description, String coverUrl, String releaseDate, String dev, String publisher) {
         this.title = title;
@@ -125,5 +138,21 @@ public class Game {
 
     public void setPlatforms(List<Platform> platforms) {
         this.platforms = platforms;
+    }
+
+    public LocalDateTime getAchievementsSyncedAt() {
+        return achievementsSyncedAt;
+    }
+
+    public void setAchievementsSyncedAt(LocalDateTime achievementsSyncedAt) {
+        this.achievementsSyncedAt = achievementsSyncedAt;
+    }
+
+    public LocalDateTime getDetailsSyncedAt() {
+        return detailsSyncedAt;
+    }
+
+    public void setDetailsSyncedAt(LocalDateTime detailsSyncedAt) {
+        this.detailsSyncedAt = detailsSyncedAt;
     }
 }

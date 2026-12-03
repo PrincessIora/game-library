@@ -1,0 +1,170 @@
+h1 span { color: var(--lavender); }
+
+.back-link { display: inline-block; margin-bottom: 24px; }
+.small { font-size: 0.85rem; margin-bottom: 0; }
+.state { margin-top: 28px; }
+.state.error p { color: var(--danger); }
+
+.progress-card { margin-top: 28px; }
+.progress-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.progress-top h2 { margin: 0; font-size: 1.25rem; }
+.percentage { color: var(--pink); font-size: 2.4rem; font-weight: 800; }
+.progress-track { height: 12px; margin-top: 20px; border-radius: 99px; overflow: hidden; background: #40364f; }
+.progress-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #c8b6ff, #ffb8d2); transition: width 0.3s ease; }
+.progress-error { margin: 14px 0 0; color: var(--danger); font-size: 0.88rem; }
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 28px 0 24px;
+
+  h2 { margin: 0 0 4px; font-size: 1.25rem; }
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  input {
+    min-width: 220px;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-light);
+    color: var(--text);
+    font: inherit;
+  }
+}
+
+.toggle,
+.reveal,
+.complete-toggle {
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--lavender);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover { border-color: var(--lavender); }
+}
+
+.toggle.active { background: var(--surface-light); color: var(--pink); }
+.reveal,
+.complete-toggle { padding: 6px 12px; font-size: 0.8rem; white-space: nowrap; }
+
+.complete-toggle.done {
+  border-color: var(--mint);
+  color: var(--mint);
+}
+
+.complete-toggle:disabled { opacity: 0.6; cursor: progress; }
+
+.achievement.completed { border-color: var(--mint); }
+
+.completed-date {
+  margin-top: 6px;
+  color: var(--mint);
+  font-size: 0.8rem !important;
+  font-weight: 700;
+}
+
+.achievement-list { display: grid; gap: 12px; }
+
+.achievement { display: flex; align-items: center; gap: 16px; }
+
+.achievement-icon {
+  flex: 0 0 58px;
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+  background: #443953;
+  object-fit: cover;
+}
+
+.achievement-icon.placeholder {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.achievement-info {
+  flex: 1;
+  min-width: 0;
+
+  h3 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 5px;
+    overflow-wrap: anywhere;
+  }
+
+  p { margin-bottom: 0; font-size: 0.88rem; }
+}
+
+@media (max-width: 560px) {
+  .controls, .controls input { width: 100%; min-width: 0; }
+  .achievement { flex-wrap: wrap; }
+  .achievement-info { flex-basis: calc(100% - 80px); }
+  .reveal, .complete-toggle { margin-left: 74px; }
+}
+
+// ---- Steam ----
+.steam-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  margin-top: 14px;
+
+  .imported { color: var(--mint); }
+  .notice { color: var(--yellow); }
+}
+.link-button { padding: 0; border: 0; background: none; color: var(--lavender); font: inherit; font-weight: 700; cursor: pointer; }
+
+.controls select {
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-light);
+  color: var(--text);
+  font: inherit;
+}
+
+.pill.rare { color: var(--yellow); }
+.rarity { margin: 4px 0 0; color: var(--muted); }
+.from-steam { color: var(--muted); font-weight: 600; }
+
+.steam-stats {
+  margin-top: 24px;
+
+  summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    cursor: pointer;
+    h2 { margin: 0; font-size: 1.15rem; }
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+    margin: 16px 0 0;
+
+    div { padding: 10px 12px; border-radius: 12px; background: var(--surface-light); }
+    dt { color: var(--muted); font-size: 0.8rem; font-weight: 700; overflow-wrap: anywhere; }
+    dd { margin: 2px 0 0; font-weight: 800; font-variant-numeric: tabular-nums; }
+  }
+}
