@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, WritableSignal, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -12,8 +12,11 @@ import {
   ComparedGame,
   FriendComparison,
   FriendList,
+  FriendRequests,
   FriendSyncResult,
-  SteamFriend
+  SiteFriend,
+  SteamFriend,
+  UserSearchResult
 } from '../../models/friend.model';
 
 type CompareTab = 'shared' | 'onlyMine' | 'onlyTheirs';
@@ -46,6 +49,18 @@ export class FriendsComponent implements OnInit {
   syncResult = signal<FriendSyncResult | null>(null);
   search = signal('');
 
+  // Friends on this site: user search and friend requests
+  requests = signal<FriendRequests>({ incoming: [], outgoing: [] });
+  userQuery = signal('');
+  userResults = signal<UserSearchResult[]>([]);
+  searchingUsers = signal(false);
+  hasSearchedUsers = signal(false);
+  userSearchError = signal('');
+  // Users / requests with an action in flight, so their buttons disable.
+  busyUserIds = signal<ReadonlySet<number>>(new Set());
+  busyRequestIds = signal<ReadonlySet<number>>(new Set());
+  requestError = signal('');
+
   // Comparison with the selected friend
   selectedId = signal<string | null>(null);
   comparison = signal<FriendComparison | null>(null);
@@ -69,6 +84,15 @@ export class FriendsComponent implements OnInit {
     const term = this.search().trim().toLowerCase();
     return term ? friends.filter(f => (f.personaName || '').toLowerCase().includes(term)) : friends;
   });
+
+  filteredSiteFriends = computed(() => {
+    const friends = this.list()?.siteFriends ?? [];
+    const term = this.search().trim().toLowerCase();
+    return term ? friends.filter(f => f.username.toLowerCase().includes(term)) : friends;
+  });
+
+  totalFriends = computed(() =>
+    (this.list()?.friends.length ?? 0) + (this.list()?.siteFriends.length ?? 0));
 
   selectedFriend = computed<SteamFriend | null>(() => {
     const id = this.selectedId();
@@ -105,6 +129,7 @@ export class FriendsComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadList();
+    this.loadRequests();
 
     this.route.paramMap
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -145,6 +170,107 @@ export class FriendsComponent implements OnInit {
 
   openFriend(friend: SteamFriend): void {
     this.router.navigate(['/friends', friend.steamId]);
+  }
+
+  // ---- Friends on this site ----
+
+  loadRequests(): void {
+    this.friendService.requests().subscribe({
+      next: requests => this.requests.set(requests),
+      error: error => this.requestError.set(this.messageFor(error, 'Could not load your friend requests.'))
+    });
+  }
+
+  searchUsers(): void {
+    const query = this.userQuery().trim();
+    if (!query || this.searchingUsers()) return;
+
+    this.searchingUsers.set(true);
+    this.hasSearchedUsers.set(true);
+    this.userSearchError.set('');
+
+    this.friendService
+      .searchUsers(query)
+      .pipe(finalize(() => this.searchingUsers.set(false)))
+      .subscribe({
+        next: results => this.userResults.set(results),
+        error: error => {
+          this.userResults.set([]);
+          this.userSearchError.set(this.messageFor(error, 'Could not search for users.'));
+        }
+      });
+  }
+
+  sendRequest(user: UserSearchResult): void {
+    if (this.busyUserIds().has(user.userId)) return;
+    this.setBusy(this.busyUserIds, user.userId, true);
+    this.requestError.set('');
+
+    this.friendService
+      .sendRequest(user.userId)
+      .pipe(finalize(() => this.setBusy(this.busyUserIds, user.userId, false)))
+      .subscribe({
+        next: updated => {
+          this.replaceResult(updated);
+          this.loadRequests();
+          // They had already sent us one, so this made us friends.
+          if (updated.relationship === 'FRIENDS') this.loadList();
+        },
+        error: error => this.requestError.set(this.messageFor(error, 'Could not send the friend request.'))
+      });
+  }
+
+  acceptRequest(requestId: number): void {
+    if (this.busyRequestIds().has(requestId)) return;
+    this.setBusy(this.busyRequestIds, requestId, true);
+    this.requestError.set('');
+
+    this.friendService
+      .acceptRequest(requestId)
+      .pipe(finalize(() => this.setBusy(this.busyRequestIds, requestId, false)))
+      .subscribe({
+        next: () => {
+          this.updateResultForRequest(requestId, 'FRIENDS');
+          this.loadRequests();
+          this.loadList();
+        },
+        error: error => {
+          this.requestError.set(this.messageFor(error, 'Could not accept the friend request.'));
+          this.loadRequests();
+        }
+      });
+  }
+
+  // Declines a received request or cancels a sent one.
+  removeRequest(requestId: number): void {
+    if (this.busyRequestIds().has(requestId)) return;
+    this.setBusy(this.busyRequestIds, requestId, true);
+    this.requestError.set('');
+
+    this.friendService
+      .deleteRequest(requestId)
+      .pipe(finalize(() => this.setBusy(this.busyRequestIds, requestId, false)))
+      .subscribe({
+        next: () => {
+          this.updateResultForRequest(requestId, 'NONE');
+          this.loadRequests();
+        },
+        error: error => {
+          this.requestError.set(this.messageFor(error, 'Could not update the friend request.'));
+          this.loadRequests();
+        }
+      });
+  }
+
+  // Library comparison needs both accounts linked to Steam.
+  canCompare(friend: SiteFriend): boolean {
+    return !!this.list()?.steamLinked && !!friend.steamId;
+  }
+
+  openSiteFriend(friend: SiteFriend): void {
+    if (this.canCompare(friend)) {
+      this.router.navigate(['/friends', friend.steamId]);
+    }
   }
 
   closeComparison(): void {
@@ -205,6 +331,7 @@ export class FriendsComponent implements OnInit {
   }
 
   trackFriend = (_: number, f: SteamFriend) => f.steamId;
+  trackSiteFriend = (_: number, f: SiteFriend) => f.userId;
   trackGame = (_: number, g: ComparedGame) => g.appId;
 
   // ---- Internals ----
@@ -234,6 +361,22 @@ export class FriendsComponent implements OnInit {
         },
         error: error => this.compareError.set(this.messageFor(error, 'Could not compare libraries.'))
       });
+  }
+
+  private setBusy(ids: WritableSignal<ReadonlySet<number>>, id: number, busy: boolean): void {
+    const next = new Set(ids());
+    if (busy) next.add(id); else next.delete(id);
+    ids.set(next);
+  }
+
+  private replaceResult(updated: UserSearchResult): void {
+    this.userResults.update(results => results.map(r => (r.userId === updated.userId ? updated : r)));
+  }
+
+  // Keeps the search results in step after acting on a request from the requests panel.
+  private updateResultForRequest(requestId: number, relationship: 'FRIENDS' | 'NONE'): void {
+    this.userResults.update(results => results.map(r =>
+      r.requestId === requestId ? { ...r, relationship, requestId: null } : r));
   }
 
   private closeAchievements(): void {

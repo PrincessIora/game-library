@@ -59,6 +59,30 @@
   color: #bcb1cb;
 }
 
+.price {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 16px;
+}
+
+.current-price {
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.original-price {
+  color: #bcb1cb;
+}
+
+.discount {
+  background: #4c6b22;
+  color: #d4f58a;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
 .achievements-button,
 .retry-button {
   display: inline-block;

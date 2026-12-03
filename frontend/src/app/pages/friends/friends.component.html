@@ -1,9 +1,9 @@
 <section class="page friends-page">
   <header class="page-header">
     <div>
-      <p class="eyebrow">Steam friends</p>
+      <p class="eyebrow">Friends</p>
       <h1>Friends</h1>
-      <p class="muted">See what your Steam friends play and compare your libraries and achievements.</p>
+      <p class="muted">Add friends on pixel garden, bring in your Steam friends, and compare libraries and achievements.</p>
     </div>
 
     <div class="sync-box" *ngIf="list()?.steamLinked">
@@ -26,30 +26,127 @@
 
   <p *ngIf="loadingList() && !list()" class="muted">Loading your friends…</p>
 
-  <!-- Steam not connected -->
-  <div *ngIf="list() && !list()!.steamLinked" class="card empty-state">
-    <h2>Connect Steam first</h2>
-    <p class="muted">
-      Friends come from your Steam account. Connect it on your collection page, then come back to sync your friends.
-    </p>
-    <a class="button" routerLink="/collection">Go to My Collection</a>
+  <!-- Friends on this site: find people and handle requests -->
+  <div class="social">
+    <section class="card add-friends" aria-labelledby="add-friends-title">
+      <h2 id="add-friends-title">Add friends</h2>
+      <form class="user-search" (ngSubmit)="searchUsers()">
+        <label class="visually-hidden" for="user-search">Search users by username</label>
+        <input id="user-search" name="userQuery" class="search" type="search" placeholder="Search by username…"
+               maxlength="64" [ngModel]="userQuery()" (ngModelChange)="userQuery.set($event)" />
+        <button type="submit" class="button" [disabled]="searchingUsers() || !userQuery().trim()">
+          {{ searchingUsers() ? 'Searching…' : 'Search' }}
+        </button>
+      </form>
+
+      <p *ngIf="userSearchError()" class="error-message small" role="alert">{{ userSearchError() }}</p>
+      <p *ngIf="hasSearchedUsers() && !searchingUsers() && !userSearchError() && userResults().length === 0"
+         class="muted small">No users match “{{ userQuery() }}”.</p>
+
+      <ul class="people" *ngIf="userResults().length > 0">
+        <li *ngFor="let u of userResults()" class="person">
+          <span class="avatar placeholder" aria-hidden="true">{{ u.username.charAt(0).toUpperCase() }}</span>
+          <span class="person-name">
+            {{ u.username }}
+            <span *ngIf="u.steamLinked" class="tag lavender">steam</span>
+          </span>
+
+          <ng-container [ngSwitch]="u.relationship">
+            <span *ngSwitchCase="'FRIENDS'" class="tag mint">✓ friends</span>
+
+            <span *ngSwitchCase="'REQUEST_SENT'" class="person-actions">
+              <span class="muted small">Request sent</span>
+              <button type="button" class="link-button small" [disabled]="busyRequestIds().has(u.requestId!)"
+                      (click)="removeRequest(u.requestId!)">Cancel</button>
+            </span>
+
+            <span *ngSwitchCase="'REQUEST_RECEIVED'" class="person-actions">
+              <button type="button" class="button small-button" [disabled]="busyRequestIds().has(u.requestId!)"
+                      (click)="acceptRequest(u.requestId!)">Accept</button>
+              <button type="button" class="link-button small" [disabled]="busyRequestIds().has(u.requestId!)"
+                      (click)="removeRequest(u.requestId!)">Decline</button>
+            </span>
+
+            <button *ngSwitchDefault type="button" class="button secondary small-button"
+                    [disabled]="busyUserIds().has(u.userId)" (click)="sendRequest(u)">
+              {{ busyUserIds().has(u.userId) ? 'Sending…' : '+ Add friend' }}
+            </button>
+          </ng-container>
+        </li>
+      </ul>
+    </section>
+
+    <section class="card friend-requests" aria-labelledby="requests-title">
+      <h2 id="requests-title">
+        Friend requests
+        <span *ngIf="requests().incoming.length" class="tab-count">{{ requests().incoming.length }}</span>
+      </h2>
+
+      <p *ngIf="requestError()" class="error-message small" role="alert">{{ requestError() }}</p>
+
+      <p *ngIf="requests().incoming.length === 0 && requests().outgoing.length === 0" class="muted small">
+        No pending requests. Search for someone to send one.
+      </p>
+
+      <ng-container *ngIf="requests().incoming.length > 0">
+        <h3 class="group-title">Received</h3>
+        <ul class="people">
+          <li *ngFor="let r of requests().incoming" class="person">
+            <span class="avatar placeholder" aria-hidden="true">{{ r.username.charAt(0).toUpperCase() }}</span>
+            <span class="person-name">
+              {{ r.username }}
+              <span class="muted small">{{ r.sentAt | date: 'MMM d' }}</span>
+            </span>
+            <span class="person-actions">
+              <button type="button" class="button small-button" [disabled]="busyRequestIds().has(r.id)"
+                      (click)="acceptRequest(r.id)">Accept</button>
+              <button type="button" class="link-button small" [disabled]="busyRequestIds().has(r.id)"
+                      (click)="removeRequest(r.id)">Decline</button>
+            </span>
+          </li>
+        </ul>
+      </ng-container>
+
+      <ng-container *ngIf="requests().outgoing.length > 0">
+        <h3 class="group-title">Sent</h3>
+        <ul class="people">
+          <li *ngFor="let r of requests().outgoing" class="person">
+            <span class="avatar placeholder" aria-hidden="true">{{ r.username.charAt(0).toUpperCase() }}</span>
+            <span class="person-name">
+              {{ r.username }}
+              <span class="muted small">{{ r.sentAt | date: 'MMM d' }}</span>
+            </span>
+            <span class="person-actions">
+              <span class="muted small">Waiting</span>
+              <button type="button" class="link-button small" [disabled]="busyRequestIds().has(r.id)"
+                      (click)="removeRequest(r.id)">Cancel</button>
+            </span>
+          </li>
+        </ul>
+      </ng-container>
+    </section>
   </div>
 
-  <!-- Linked, never synced / no friends -->
-  <div *ngIf="list()?.steamLinked && list()!.friends.length === 0 && !loadingList()" class="card empty-state">
-    <h2>{{ list()!.lastSyncedAt ? 'No friends found' : 'Bring in your Steam friends' }}</h2>
+  <!-- Steam not connected: site friends still work -->
+  <p *ngIf="list() && !list()!.steamLinked" class="notice small">
+    Connect Steam on <a routerLink="/collection">My Collection</a> to sync your Steam friends and compare game libraries.
+  </p>
+
+  <!-- No friends of any kind yet -->
+  <div *ngIf="list() && totalFriends() === 0 && !loadingList()" class="card empty-state">
+    <h2>No friends yet</h2>
     <p class="muted">
-      <ng-container *ngIf="!list()!.lastSyncedAt">
-        Sync your friends list from Steam to compare games with them.
+      Search for people above and send them a friend request.
+      <ng-container *ngIf="list()!.steamLinked">
+        You can also sync your friends list from Steam (your Steam "Friends List" privacy setting needs to be Public).
       </ng-container>
-      Your Steam "Friends List" privacy setting needs to be Public.
     </p>
-    <button type="button" class="button" [disabled]="syncing()" (click)="sync()">
+    <button *ngIf="list()!.steamLinked" type="button" class="button" [disabled]="syncing()" (click)="sync()">
       {{ syncing() ? 'Syncing friends…' : 'Sync Steam friends' }}
     </button>
   </div>
 
-  <div class="layout" *ngIf="list()?.steamLinked && list()!.friends.length > 0"
+  <div class="layout" *ngIf="list() && totalFriends() > 0"
        [class.has-selection]="selectedId()">
     <!-- Friend list -->
     <aside class="friend-list card" aria-label="Friends">
@@ -57,8 +154,41 @@
       <input id="friend-search" class="search" type="search" placeholder="Search friends…"
              maxlength="64" [ngModel]="search()" (ngModelChange)="search.set($event)" />
 
-      <p class="muted small count">{{ filteredFriends().length }} of {{ list()!.friends.length }} friends</p>
+      <p class="muted small count">
+        {{ filteredFriends().length + filteredSiteFriends().length }} of {{ totalFriends() }} friends
+      </p>
 
+      <!-- Friends added on this site -->
+      <ng-container *ngIf="list()!.siteFriends.length > 0">
+        <h3 class="group-title">pixel garden friends</h3>
+        <ul>
+          <li *ngFor="let f of filteredSiteFriends(); trackBy: trackSiteFriend">
+            <button type="button" class="friend" [class.active]="!!f.steamId && f.steamId === selectedId()"
+                    [attr.aria-current]="f.steamId && f.steamId === selectedId() ? 'true' : null"
+                    [disabled]="!canCompare(f)" (click)="openSiteFriend(f)">
+              <span class="avatar placeholder" aria-hidden="true">{{ f.username.charAt(0).toUpperCase() }}</span>
+              <span class="friend-info">
+                <span class="friend-name">{{ f.username }}</span>
+                <span class="friend-meta">
+                  <span *ngIf="!f.steamId" class="tag yellow">no steam linked</span>
+                  <span *ngIf="f.steamId && !list()!.steamLinked" class="muted small">link Steam to compare</span>
+                </span>
+              </span>
+            </button>
+          </li>
+        </ul>
+      </ng-container>
+
+      <!-- Steam friends: only shown when Steam is linked -->
+      <div *ngIf="list()!.steamLinked && list()!.friends.length === 0" class="steam-empty">
+        <h3 class="group-title">Steam friends</h3>
+        <p class="muted small">
+          {{ list()!.lastSyncedAt ? 'No Steam friends found.' : 'Sync your friends list from Steam to see them here.' }}
+          Your Steam "Friends List" privacy setting needs to be Public.
+        </p>
+      </div>
+
+      <h3 *ngIf="list()!.friends.length > 0" class="group-title">Steam friends</h3>
       <ul>
         <li *ngFor="let f of filteredFriends(); trackBy: trackFriend">
           <button type="button" class="friend" [class.active]="f.steamId === selectedId()"
@@ -77,7 +207,9 @@
         </li>
       </ul>
 
-      <p *ngIf="filteredFriends().length === 0" class="muted small">No friends match “{{ search() }}”.</p>
+      <p *ngIf="search() && filteredFriends().length + filteredSiteFriends().length === 0" class="muted small">
+        No friends match “{{ search() }}”.
+      </p>
     </aside>
 
     <!-- Comparison -->

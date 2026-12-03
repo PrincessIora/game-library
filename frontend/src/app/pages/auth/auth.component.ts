@@ -29,7 +29,9 @@ export class AuthComponent {
     private route: ActivatedRoute
   ) {
     this.route.queryParamMap.subscribe(params => {
-      this.isRegister = params.get('mode') === 'register';
+      const path = this.route.snapshot.routeConfig?.path;
+      this.isRegister =
+        path === 'register' || params.get('mode') === 'register';
       this.errorMessage = '';
       this.successMessage = '';
     });

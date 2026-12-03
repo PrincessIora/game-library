@@ -8,4 +8,7 @@ export interface GameDetails {
   publisher: string;
   genres: string;
   platforms: string;
+  price: string | null;
+  originalPrice: string | null;
+  discountPercent: number;
 }

@@ -30,6 +30,12 @@
           Released {{ details.releaseDate | date:'longDate' }}
         </p>
 
+        <p class="price" *ngIf="details.price">
+          <span class="discount" *ngIf="details.discountPercent > 0">-{{ details.discountPercent }}%</span>
+          <s class="original-price" *ngIf="details.originalPrice">{{ details.originalPrice }}</s>
+          <span class="current-price">{{ details.price }}</span>
+        </p>
+
         <a class="achievements-button" [routerLink]="['/games', appId, 'achievements']">
           View achievements ✦
         </a>

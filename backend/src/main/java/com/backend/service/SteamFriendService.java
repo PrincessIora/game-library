@@ -7,6 +7,7 @@ import com.backend.dto.FriendComparisonResponse.ComparedGame;
 import com.backend.dto.FriendComparisonResponse.LibrarySummary;
 import com.backend.dto.FriendListResponse;
 import com.backend.dto.FriendSyncResponse;
+import com.backend.dto.SiteFriendDto;
 import com.backend.dto.SteamFriendDto;
 import com.backend.dto.SteamFriendLinkDto;
 import com.backend.dto.SteamOwnedGameDto;
@@ -53,6 +54,7 @@ public class SteamFriendService {
     private final UserRepository userRepository;
     private final SteamFriendRepository friendRepository;
     private final CollectionRepository collectionRepository;
+    private final FriendRequestService friendRequestService;
     private final TransactionTemplate tx;
 
     public SteamFriendService(
@@ -61,7 +63,9 @@ public class SteamFriendService {
             UserRepository userRepository,
             SteamFriendRepository friendRepository,
             CollectionRepository collectionRepository,
+            FriendRequestService friendRequestService,
             PlatformTransactionManager transactionManager) {
+        this.friendRequestService = friendRequestService;
         this.steamService = steamService;
         this.userService = userService;
         this.userRepository = userRepository;
@@ -87,7 +91,8 @@ public class SteamFriendService {
             return new FriendListResponse(
                     user.getSteamId() != null,
                     friendRepository.findLastSyncedAt(user.getId()).orElse(null),
-                    dtos);
+                    dtos,
+                    friendRequestService.listFriends(user.getId()));
         });
     }
 
@@ -316,17 +321,31 @@ public class SteamFriendService {
                 .collect(Collectors.toSet());
     }
 
-    // Comparisons are limited to friends from the user's last sync.
+    // Comparisons are limited to Steam friends from the user's last sync and
+    // friends added on this site who have linked that Steam account.
     private SteamFriendDto requireFriend(User user, String friendSteamId) {
         if (!SteamService.isSteamId(friendSteamId)) {
             throw new IllegalArgumentException(NOT_A_FRIEND_MESSAGE);
         }
-        return tx.execute(status -> {
-            SteamFriend friend = friendRepository.findByUser_IdAndSteamId(user.getId(), friendSteamId)
-                    .orElseThrow(() -> new IllegalArgumentException(NOT_A_FRIEND_MESSAGE));
-            boolean onSite = !userRepository.findBySteamIdIn(List.of(friendSteamId)).isEmpty();
-            return SteamFriendDto.from(friend, onSite);
-        });
+        SteamFriendDto steamFriend = tx.execute(status ->
+                friendRepository.findByUser_IdAndSteamId(user.getId(), friendSteamId)
+                        .map(friend -> SteamFriendDto.from(friend,
+                                !userRepository.findBySteamIdIn(List.of(friendSteamId)).isEmpty()))
+                        .orElse(null));
+        if (steamFriend != null) {
+            return steamFriend;
+        }
+
+        SiteFriendDto siteFriend = friendRequestService.findFriendBySteamId(user.getId(), friendSteamId)
+                .orElseThrow(() -> new IllegalArgumentException(NOT_A_FRIEND_MESSAGE));
+        return new SteamFriendDto(
+                friendSteamId,
+                siteFriend.username(),
+                null,
+                "https://steamcommunity.com/profiles/" + friendSteamId,
+                true,
+                siteFriend.friendsSince(),
+                true);
     }
 
     private User requireLinkedUser(String username) {
